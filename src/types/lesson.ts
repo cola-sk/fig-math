@@ -280,6 +280,28 @@ export interface VennSetSceneState {
     visiblePairwise?: boolean;
     visibleSingles?: boolean;
   };
+  /**
+   * Concrete 1:1 sticker-row mode for extremum overlap (最值容斥):
+   * every classmate stands in one row, left-set stickers are handed out from the left end,
+   * right-set stickers either fill from the right end (fewest doubles) or follow from the left (most doubles).
+   */
+  stickerRow?: {
+    /** "raw" shows only the classmates and original problem conditions before introducing stickers */
+    stageMode?: "raw" | "stickers";
+    extremumLabel?: "至少" | "最多";
+    leftPlaced: number;
+    rightPlaced: number;
+    rightFrom: "right" | "left";
+    focus?: "none" | "empty" | "double";
+    /** Hide the "still empty" counter until the step that reveals it */
+    hideEmptyCount?: boolean;
+    /** Hide how many right-set stickers remain in the pile until revealed */
+    hideRightRemain?: boolean;
+    /** Show the number of classmates holding both stickers */
+    revealDouble?: boolean;
+    /** Show the full only-left / only-right breakdown for final verification */
+    revealBreakdown?: boolean;
+  };
   annotation?: string;
 }
 

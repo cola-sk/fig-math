@@ -603,6 +603,16 @@ describe("diagram quantities and quiz reset behavior", () => {
         expectedCaption: /最中心的小三角同时被 3 个圈覆盖/,
       },
       {
+        hash: "#/venn-overlap/var-4/1",
+        buttonLabel: "看会游泳的人数条件",
+        expectedCaption: /会游泳的有 22 人/,
+      },
+      {
+        hash: "#/venn-overlap/var-4/2",
+        buttonLabel: "点亮手里空着的同学",
+        expectedCaption: /全班 30 人手里都还空着/,
+      },
+      {
         hash: "#/cycle-pattern/var-3/1",
         buttonLabel: "拨动时间轴对比两个周期",
         expectedCaption: /上面每 3 秒亮一次/,
@@ -627,5 +637,88 @@ describe("diagram quantities and quiz reset behavior", () => {
       expect(caption?.textContent ?? "").toMatch(check.expectedCaption);
       view.unmount();
     }
+  });
+
+  it("walks sticker-row extremum overlap variants (至少 & 至多) with 1:1 classmate count and non-spoiler checks via agent.act()", async () => {
+    const verifyUniqueLabels = () => {
+      const labels = visibleControls().map((c) => c.label ?? "");
+      expect(labels.every((l) => l.trim().length > 0)).toBe(true);
+      expect(new Set(labels).size).toBe(labels.length);
+    };
+
+    // 1. 至少几人都会 (var-4, 6 steps: Step 1 raw problem -> Step 2 introduce stickers -> Step 6 verify)
+    localStorage.clear();
+    window.history.replaceState(null, "", "#/venn-overlap/var-4/1");
+    const minView = render(<App />);
+    verifyUniqueLabels();
+    expect(minView.container.querySelectorAll('[data-sticker-kid="empty"]').length).toBe(30);
+    // Step 1 canvas & stage caption must stay purely in raw problem conditions (no sticker metaphor yet)
+    const stageSvgText = (root: HTMLElement) =>
+      root.querySelector('svg[role="img"]')?.textContent ?? "";
+    expect(stageSvgText(minView.container)).toContain("会游泳");
+    expect(stageSvgText(minView.container)).not.toContain("贴纸");
+    expect(minView.container.querySelector('[aria-live="polite"]')?.textContent ?? "").not.toContain("贴纸");
+
+    // Step 2: introduce sticker piles (still 0 placed)
+    const toStep2 = await act(() =>
+      agent.act({ steps: [{ ref: "下一步", action: "press" }] }),
+    );
+    expect(toStep2.ok).toBe(true);
+    expect(window.location.hash).toBe("#/venn-overlap/var-4/2");
+    expect(stageSvgText(minView.container)).toContain("贴纸");
+    expect(minView.container.querySelectorAll('[data-sticker-kid="empty"]').length).toBe(30);
+
+    // Step 3: blue stickers handed out, empty count stays hidden (non-spoiler)
+    const toStep3 = await act(() =>
+      agent.act({ steps: [{ ref: "下一步", action: "press" }] }),
+    );
+    expect(toStep3.ok).toBe(true);
+    expect(window.location.hash).toBe("#/venn-overlap/var-4/3");
+    expect(minView.container.querySelectorAll('[data-sticker-kid="blue"]').length).toBe(22);
+    expect(minView.container.querySelectorAll('[data-sticker-kid="empty"]').length).toBe(8);
+    const inspectEmpty = await act(() =>
+      agent.act({ steps: [{ ref: "点亮手里空着的同学", action: "press" }] }),
+    );
+    expect(inspectEmpty.ok).toBe(true);
+    expect(minView.container.querySelector('[aria-live="polite"]')?.textContent).toContain("数一数有几人");
+    expect(minView.container.querySelector('[aria-live="polite"]')?.textContent).not.toContain("8 人");
+
+    // Walk remaining steps to Step 6 (final verification: 10 blue + 12 double + 8 green = 30)
+    for (let s = 4; s <= 6; s += 1) {
+      const next = await act(() =>
+        agent.act({ steps: [{ ref: "下一步", action: "press" }] }),
+      );
+      expect(next.ok).toBe(true);
+      expect(window.location.hash).toBe(`#/venn-overlap/var-4/${s}`);
+      verifyUniqueLabels();
+    }
+    expect(minView.container.querySelectorAll('[data-sticker-kid="blue"]').length).toBe(10);
+    expect(minView.container.querySelectorAll('[data-sticker-kid="double"]').length).toBe(12);
+    expect(minView.container.querySelectorAll('[data-sticker-kid="green"]').length).toBe(8);
+    expect(minView.container.querySelectorAll('[data-sticker-kid="empty"]').length).toBe(0);
+    minView.unmount();
+
+    // 2. 至多几人都会 (var-5, 5 steps: Step 1 raw problem -> Step 2 introduce stickers -> Step 5 verify)
+    localStorage.clear();
+    window.history.replaceState(null, "", "#/venn-overlap/var-5/1");
+    const maxView = render(<App />);
+    verifyUniqueLabels();
+    expect(maxView.container.querySelectorAll('[data-sticker-kid="empty"]').length).toBe(30);
+    expect(stageSvgText(maxView.container)).toContain("会游泳");
+    expect(stageSvgText(maxView.container)).not.toContain("贴纸");
+
+    for (let s = 2; s <= 5; s += 1) {
+      const next = await act(() =>
+        agent.act({ steps: [{ ref: "下一步", action: "press" }] }),
+      );
+      expect(next.ok).toBe(true);
+      expect(window.location.hash).toBe(`#/venn-overlap/var-5/${s}`);
+      verifyUniqueLabels();
+    }
+    expect(maxView.container.querySelectorAll('[data-sticker-kid="blue"]').length).toBe(2);
+    expect(maxView.container.querySelectorAll('[data-sticker-kid="double"]').length).toBe(20);
+    expect(maxView.container.querySelectorAll('[data-sticker-kid="green"]').length).toBe(0);
+    expect(maxView.container.querySelectorAll('[data-sticker-kid="empty"]').length).toBe(8);
+    maxView.unmount();
   });
 });

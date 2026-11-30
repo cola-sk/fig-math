@@ -143,11 +143,19 @@ describe("FigMath core curriculum & 5-edition mapping integrity", () => {
           expect(step1Scene.cycleSpec.showGrouping ?? false, `${lesson.id}/${variant.id} Step 1 should not pre-group cycle`).toBe(false);
           expect(step1Scene.cycleSpec.highlightRemainder ?? false, `${lesson.id}/${variant.id} Step 1 should not pre-highlight remainder`).toBe(false);
         }
+        if (step1Scene.kind === "venn-set" && step1Scene.stickerRow) {
+          expect(step1Scene.stickerRow.stageMode, `${lesson.id}/${variant.id} Step 1 should start in raw problem mode before introducing stickers`).toBe("raw");
+          expect(step1Scene.stickerRow.leftPlaced, `${lesson.id}/${variant.id} Step 1 should not pre-place left stickers`).toBe(0);
+          expect(step1Scene.stickerRow.rightPlaced, `${lesson.id}/${variant.id} Step 1 should not pre-place right stickers`).toBe(0);
+          expect(step1Scene.stickerRow.focus ?? "none", `${lesson.id}/${variant.id} Step 1 should not pre-highlight focus`).toBe("none");
+        }
       }
     }
     const venn = LESSONS.find((l) => l.id === "venn-overlap")!;
     expect(venn.variants.some((v) => v.title.includes("油桶"))).toBe(false);
     expect(venn.variants.some((v) => v.modeLabel.includes("三集合"))).toBe(true);
+    expect(venn.variants.some((v) => v.modeLabel.includes("至少几人都会"))).toBe(true);
+    expect(venn.variants.some((v) => v.modeLabel.includes("至多几人都会"))).toBe(true);
 
     const restore = LESSONS.find((l) => l.id === "restore-half")!;
     expect(restore.variants.some((v) => v.title.includes("油桶"))).toBe(true);

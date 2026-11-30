@@ -610,7 +610,7 @@ export const vennOverlapLesson: MathLesson = {
       bookPart: "B版",
       tier: "challenge",
       title: "全班 30 人，22 人会游泳、20 人会轮滑，至少几人都会？",
-      subtitle: "求最值维度：没说有几人不会！怎么拉扯两个圈，才能让重叠部分最少？",
+      subtitle: "这次题目没说谁和谁重叠，也没说几人不会，怎样才能让两项都会的人尽量少？",
       defaultParams: { total: 30 },
       paramDefs: [
         { key: "total", label: "全班总人数", min: 26, max: 34, step: 2, unit: "人" },
@@ -619,15 +619,12 @@ export const vennOverlapLesson: MathLesson = {
         const total = params.total ?? 30;
         const swim = 22;
         const skate = 20;
-        const rawSum = swim + skate;
-        const minBoth = rawSum - total;
+        const empty = total - swim;
+        const minBoth = skate - empty;
 
-        const scene = (
-          phase: number,
-          highlightZone: "all" | "overlap" | "disjoint" | "neither",
-        ) => ({
+        const scene = (phase: number, annotation: string) => ({
           kind: "venn-set" as const,
-          totalLabel: "全班总人数",
+          totalLabel: "全班同学",
           totalCount: total,
           leftLabel: "游泳",
           leftTotal: swim,
@@ -635,27 +632,24 @@ export const vennOverlapLesson: MathLesson = {
           rightTotal: skate,
           overlapCount: minBoth,
           neitherCount: 0,
-          highlightZone,
-          visibleValues:
-            phase >= 4
-              ? (["overlap", "neither", "union", "disjoint"] as Array<
-                  "overlap" | "neither" | "union" | "disjoint"
-                >)
-              : phase >= 2
-                ? (["neither", "union"] as Array<
-                    "overlap" | "neither" | "union" | "disjoint"
-                  >)
-                : ([] as Array<"overlap" | "neither" | "union" | "disjoint">),
-          annotation:
-            phase === 0
-              ? `全班只有 ${total} 个座位，要坐进 ${swim} 人和 ${skate} 人，重叠最少是多少？`
-              : phase === 1
-                ? "想让中间重叠最少，就要把两圈尽量往两边拉开（圈外放 0 人）！"
-                : phase === 2
-                  ? `两圈加起来 ${rawSum} 人次，全班最多只有 ${total} 人能坐开！`
-                  : phase === 3
-                    ? `挤出来的 ${rawSum} − ${total} = ? 人，一定两项都会！`
-                    : `验算：只游泳 ${swim - minBoth} + 都会 ${minBoth} + 只轮滑 ${skate - minBoth} = ${total} 人`,
+          highlightZone: "all" as const,
+          stickerRow: {
+            stageMode: (phase === 0 ? "raw" : "stickers") as "raw" | "stickers",
+            extremumLabel: "至少" as const,
+            leftPlaced: phase >= 2 ? swim : 0,
+            rightPlaced: phase >= 4 ? skate : phase >= 3 ? empty : 0,
+            rightFrom: "right" as const,
+            focus: (phase === 2
+              ? "empty"
+              : phase === 4
+                ? "double"
+                : "none") as "none" | "empty" | "double",
+            hideEmptyCount: phase === 2,
+            hideRightRemain: phase === 3,
+            revealDouble: phase >= 4,
+            revealBreakdown: phase >= 5,
+          },
+          annotation,
         });
 
         return {
@@ -663,104 +657,293 @@ export const vennOverlapLesson: MathLesson = {
           formulas: [
             {
               id: "vov4-1",
-              latex: `${swim} + ${skate} = ${rawSum}\\text{ (人次)}`,
-              comment: "两项会的人次合起来远远超过全班人数",
+              latex: `${total} - ${swim} = ${empty}\\text{（人手里还空着）}`,
+              comment: "蓝贴纸发完后，还没拿到贴纸的同学",
             },
             {
               id: "vov4-2",
-              latex: `\\text{圈外（都不会）最少为 } 0\\text{ 人} \\Rightarrow \\text{圈内最多 } ${total}\\text{ 人}`,
-              comment: "把两圈往两边拉到最开，让全班每个人都至少会一项",
+              latex: `${skate} - ${empty} = ${minBoth}\\text{（张只能叠着贴）}`,
+              comment: "绿贴纸先补满空位，补不下的只能贴给已有蓝贴纸的同学",
             },
             {
               id: "vov4-3",
-              latex: `${rawSum} - ${total} = ${minBoth}\\text{ (人)}`,
-              comment: "即便铺满全班，多出来的人次也只能挤在重叠区",
+              latex: `${swim} + ${skate} - ${total} = ${minBoth}\\text{（人）}`,
+              comment: "快捷算法：贴纸总数比全班人数多出来的，就是至少重叠的",
             },
           ],
           steps: teachingSteps([
             {
-              tag: "审题找最值",
-              title: "题目没说「两样都不会」的有几人，为什么还能求「至少」几人都会？",
-              narration: `前面都在求一个确定的数，这一题变成了「求至少（最值）」！想象红圈和绿圈像两个可以左右滑动的呼啦圈：要让中间重叠区尽量小，我们应该把两个呼啦圈往中间推，还是往两边拉？`,
+              tag: "审题找办法",
+              title: `全班 ${total} 人，${swim} 人会游泳、${skate} 人会轮滑，怎么把每个人会哪项标清楚？`,
+              narration: `前面几题都告诉了我们几人两项都会，这一题没说谁会哪一项，也没说有几人不会，只问「至少」有几人两项都会！眼前站着 ${total} 名同学，我们要用什么好办法，一眼就能看出「谁会游泳、谁会轮滑、谁两项都会」呢？`,
               activeFormulaIndices: [],
               liveStats: [
-                { label: "全班总人数", value: `${total} 人` },
-                { label: "游泳 / 轮滑", value: `${swim} / ${skate} 人` },
-                { label: "至少都会", value: "? 人", tone: "coral" },
-              ],
-              checkpoint: {
-                question: "想让中间「两项都会」的人数尽量少，圈外「两项都不会」的人数应该尽量多还是尽量少？",
-                options: [
-                  "尽量少，最好是 0 人（让两圈铺满全班）",
-                  "尽量多，大家都站到圈外",
-                  "和圈外人数没关系",
-                ],
-                correctIndex: 0,
-                feedbackCorrect: "太厉害了！圈外变成 0 人时，两圈被拉到最开，中间重叠区就被拉到了最小！",
-                feedbackWrong: "试试看：如果圈外站了很多人，圈里位置变少，两圈就不得不挤在一起，重叠反而变大了哦！",
-              },
-              sceneState: scene(0, "all"),
-            },
-            {
-              tag: "算总人次",
-              title: `先把会游泳的 ${swim} 人和会轮滑的 ${skate} 人合起来，共有多少人次？`,
-              narration: `我们已经知道：把两圈拉到最开时，圈内最多能装下全班全部 ${total} 人（圈外 0 人）。先算一算，游泳 ${swim} 人和轮滑 ${skate} 人合起来一共有多少人次？`,
-              activeFormulaIndices: [],
-              liveStats: [
-                { label: "全班最多坐", value: `${total} 人`, tone: "teal" },
-                { label: "游泳 + 轮滑", value: "? 人次", tone: "blue" },
-              ],
-              checkpoint: numberCheckpoint(
-                `${swim} + ${skate} 一共是多少人次？`,
-                rawSum,
-                " 人次",
-                `${swim} + ${skate} = ${rawSum} 人次！比全班 ${total} 人多出一大截！`,
-              ),
-              sceneState: scene(1, "all"),
-            },
-            {
-              tag: "看挤出人数",
-              title: `全班最多只有 ${total} 个同学，却有 ${rawSum} 张「技能卡」，多出的卡发给谁了？`,
-              narration: `把 ${rawSum} 张技能卡（${swim} 张游泳卡 + ${skate} 张轮滑卡）发给全班 ${total} 名同学：哪怕先给每人发 1 张卡，用掉 ${total} 张，手里还多出很多张卡——这些多出的卡只能发给已经领过 1 张卡的同学，让他们变成「两项都会」！`,
-              activeFormulaIndices: [0, 1],
-              liveStats: [
-                { label: "总技能卡", value: `${rawSum} 张` },
-                { label: "全班人数", value: `${total} 人`, tone: "teal" },
-                { label: "至少都会", value: "? 人", tone: "coral" },
-              ],
-              sceneState: scene(2, "overlap"),
-            },
-            {
-              tag: "算出最少重叠",
-              title: `用 ${rawSum} 人次减去全班 ${total} 人，至少有几人两项都会？`,
-              narration: `就算全班 ${total} 人全都上阵（圈外 0 人），${rawSum} 还是比 ${total} 多出了一部分！算一算，至少有多少人两项都会？`,
-              activeFormulaIndices: [0, 1],
-              liveStats: [
-                { label: "两圈总人次", value: `${rawSum} 人次` },
-                { label: "全班总人数", value: `${total} 人` },
+                { label: "全班人数", value: `${total} 人` },
+                { label: "会游泳 / 会轮滑", value: `${swim} / ${skate} 人` },
                 { label: "至少两项都会", value: "? 人", tone: "coral" },
               ],
+              checkpoint: {
+                question: "想把「会游泳」「会轮滑」清清楚楚标在这排同学身上，哪种办法最直观？",
+                options: [
+                  "会游泳发 1 张蓝贴纸，会轮滑发 1 张绿贴纸——同时有两张就是两项都会",
+                  "只记住 22 和 20 两个数，不用管谁是谁",
+                  "把不会游泳的同学请出教室不数了",
+                ],
+                correctIndex: 0,
+                feedbackCorrect: "太会想啦！把「会一项运动」变成「领 1 张贴纸」：发完后谁手里同时有蓝、绿两张贴纸，就说明他两项都会！",
+                feedbackWrong: "只看两个数字很难看出有没有重合哦；如果用两种颜色的小贴纸分别代表两项运动，贴在同学身上是不是一眼就清清楚楚？",
+              },
+              sceneState: scene(0, `全班 ${total} 名同学：会游泳 ${swim} 人、会轮滑 ${skate} 人，至少几人两项都会？`),
+            },
+            {
+              tag: "变身贴纸猜想",
+              title: `准备好 ${swim} 张蓝贴纸和 ${skate} 张绿贴纸，能发得每人最多 1 张吗？`,
+              narration: `好办法就位！我们把会游泳的 ${swim} 人变成 ${swim} 张蓝贴纸，把会轮滑的 ${skate} 人变成 ${skate} 张绿贴纸。贴纸还没发，先猜一猜：全班 ${total} 名同学，能不能发得每个人最多只拿 1 张贴纸？`,
+              activeFormulaIndices: [],
+              liveStats: [
+                { label: "全班人数", value: `${total} 人` },
+                { label: "蓝贴纸 / 绿贴纸", value: `${swim} / ${skate} 张` },
+                { label: "至少两张都有", value: "? 人", tone: "coral" },
+              ],
+              checkpoint: {
+                question: "能不能让每个同学最多只拿 1 张贴纸？",
+                options: ["能，每人最多 1 张", "不能，一定有人要拿 2 张", "说不准"],
+                correctIndex: 1,
+                feedbackCorrect: `猜对了！光是蓝贴纸就有 ${swim} 张，全班才 ${total} 人，再来 ${skate} 张绿贴纸，人不够分，一定有人要拿 2 张！`,
+                feedbackWrong: `看看贴纸有多少：蓝贴纸 ${swim} 张、绿贴纸 ${skate} 张，全班只有 ${total} 人，够每人只拿 1 张吗？`,
+              },
+              sceneState: scene(1, `用贴纸来标记：${swim} 张蓝贴纸（游泳）和 ${skate} 张绿贴纸（轮滑）准备发啦`),
+            },
+            {
+              tag: "想发法",
+              title: "蓝贴纸从左边发完了，绿贴纸应该先发给谁？",
+              narration: `${swim} 张蓝贴纸从左往右发，每人 1 张。右边还有一些同学手里空着。题目问「至少」几人两项都会，也就是要让拿到两张贴纸的人尽量少。绿贴纸应该先发给谁呢？`,
+              activeFormulaIndices: [],
+              liveStats: [
+                { label: "蓝贴纸", value: `${swim} 张发完`, tone: "blue" },
+                { label: "手里空着", value: "? 人" },
+                { label: "至少两张都有", value: "? 人", tone: "coral" },
+              ],
+              checkpoint: {
+                question: "想让拿到两张贴纸的人尽量少，绿贴纸应该先发给谁？",
+                options: ["手里还空着的同学", "已经有蓝贴纸的同学", "随便发都一样"],
+                correctIndex: 0,
+                feedbackCorrect: "真会想！先发给空着的同学，他们只拿 1 张，不会变成两张都有。",
+                feedbackWrong: "如果把绿贴纸贴给已经有蓝贴纸的同学，他立刻就两张都有了。想让两张都有的人少，应该先发给谁？",
+              },
+              sceneState: scene(2, `蓝贴纸从左边发完，浅蓝底色里的同学手里还空着`),
+            },
+            {
+              tag: "先补空位",
+              title: `空着的 ${empty} 人先拿到绿贴纸，绿贴纸还剩几张？`,
+              narration: `全班 ${total} 人，拿了蓝贴纸的有 ${swim} 人，手里空着的有 ${total} − ${swim} = ${empty} 人。绿贴纸先从右边发给这 ${empty} 人，每人 1 张。算一算，${skate} 张绿贴纸还剩几张？`,
+              activeFormulaIndices: [0],
+              liveStats: [
+                { label: "手里空着", value: `${empty} 人 → 补满`, tone: "teal" },
+                { label: "绿贴纸还剩", value: "? 张", tone: "blue" },
+                { label: "至少两张都有", value: "? 人", tone: "coral" },
+              ],
               checkpoint: numberCheckpoint(
-                `${rawSum} − ${total} 等于多少？至少有几人两项都会？`,
+                `${skate} 张绿贴纸发掉 ${empty} 张，还剩几张？`,
                 minBoth,
-                " 人",
-                `${rawSum} − ${total} = ${minBoth} 人！最少也有 ${minBoth} 人两项都会！`,
+                " 张",
+                `${skate} − ${empty} = ${minBoth} 张，还剩 ${minBoth} 张绿贴纸没发出去。`,
               ),
-              sceneState: scene(3, "overlap"),
+              sceneState: scene(3, `空着的 ${empty} 人先拿到绿贴纸，现在人人手里都有贴纸了`),
+            },
+            {
+              tag: "还能更少吗",
+              title: `剩下的 ${minBoth} 张贴上去后有 ${minBoth} 人两项都会，能比 ${minBoth} 人更少吗？`,
+              narration: `绿贴纸还剩 ${skate} − ${empty} = ${minBoth} 张，可是现在全班没有空着的同学了，这 ${minBoth} 张贴在已有蓝贴纸的同学身上，珊瑚色区域里有 ${minBoth} 人同时拿到了两张贴纸。停下来想一想：换一种发法，能让两项都会的人比 ${minBoth} 更少吗？`,
+              activeFormulaIndices: [0, 1],
+              liveStats: [
+                { label: "手里空着", value: "0 人" },
+                { label: "剩下的绿贴纸", value: `${minBoth} 张`, tone: "teal" },
+                { label: "当前两张都有", value: `${minBoth} 人`, tone: "coral" },
+              ],
+              checkpoint: {
+                question: `换一种发法，能让两项都会的人比 ${minBoth} 人更少吗？`,
+                options: [
+                  `不能，空位只有 ${empty} 个，剩下的 ${minBoth} 张怎么发都要叠着贴`,
+                  "能，只要把绿贴纸分开一点发就行",
+                  "能，有几个同学不发贴纸就行了",
+                ],
+                correctIndex: 0,
+                feedbackCorrect: `太棒了！空位最多只有 ${empty} 个，已经全被用光了；要是有空位不补，反而会有更多绿贴纸叠着贴！`,
+                feedbackWrong: `想一想：全班只有 ${empty} 个空位，就算全用来放绿贴纸，也只能放下 ${empty} 张，剩下的 ${minBoth} 张绿贴纸还能发给谁呢？`,
+              },
+              sceneState: scene(4, `剩下的 ${minBoth} 张绿贴纸叠在蓝贴纸上（珊瑚色区域），还能更少吗？`),
             },
             {
               tag: "验证与回顾",
-              title: `验算极端情形：如果有人两项都不会，重叠还会比 ${minBoth} 更少吗？`,
-              narration: `假设有 1 人两项都不会，那么圈里只剩 ${total - 1} 人，重叠就会变成 ${rawSum} − ${total - 1} = ${minBoth + 1} 人（变多了！）。所以 ${minBoth} 人就是最少可能的值！`,
-              tipTitle: "最值容斥口诀",
-              tipBody: "求重叠最少，先让圈外变 0；两圈相加减全班，挤出来的就是最少都会！相关母题：抽屉原理（最不利构造）。",
+              title: `至少有 ${minBoth} 人两项都会：能做到，也不可能更少`,
+              narration: `能做到：像这样发，只有游泳的 ${swim - minBoth} 人 + 两项都会的 ${minBoth} 人 + 只有轮滑的 ${empty} 人 = ${total} 人，正好是全班。不可能更少：空着的同学只有 ${empty} 个，绿贴纸不管怎么发，至少有 ${minBoth} 张要叠着贴。还有一个快捷算法：${swim} + ${skate} = ${swim + skate} 张贴纸，比全班 ${total} 人多 ${minBoth} 张，多出来的一定是叠着贴的。`,
+              tipTitle: "最少重叠口诀",
+              tipBody: "先补空位，补不下的就是重叠；也可以两数相加减全班。相关母题：抽屉原理（最不利情况）。",
               activeFormulaIndices: [0, 1, 2],
               liveStats: [
-                { label: "圈外最少", value: "0 人" },
-                { label: "两圈总人次", value: `${rawSum} 人次` },
-                { label: "至少都会", value: `${minBoth} 人`, tone: "coral" },
+                { label: "只有游泳", value: `${swim - minBoth} 人`, tone: "blue" },
+                { label: "只有轮滑", value: `${empty} 人`, tone: "teal" },
+                { label: "至少两项都会", value: `${minBoth} 人`, tone: "coral" },
               ],
-              sceneState: scene(4, "all"),
+              sceneState: scene(5, `验算：${swim - minBoth} + ${minBoth} + ${empty} = ${total} 人`),
+            },
+          ]),
+        };
+      },
+    },
+    {
+      id: "var-5",
+      modeLabel: "拓展拔高 · 换问+求最值 · 至多几人都会",
+      bookPart: "B版",
+      tier: "challenge",
+      title: "全班 30 人，22 人会游泳、20 人会轮滑，最多几人都会？",
+      subtitle: "和上一题反过来：人数条件完全一样，这次要让两项都会的人尽量多！",
+      defaultParams: { skate: 20 },
+      paramDefs: [
+        { key: "skate", label: "会轮滑的人数", min: 14, max: 20, step: 2, unit: "人" },
+      ],
+      build: (params) => {
+        const total = 30;
+        const swim = 22;
+        const skate = params.skate ?? 20;
+        const maxBoth = skate;
+        const onlySwim = swim - skate;
+        const neither = total - swim;
+
+        const scene = (phase: number, annotation: string) => ({
+          kind: "venn-set" as const,
+          totalLabel: "全班同学",
+          totalCount: total,
+          leftLabel: "游泳",
+          leftTotal: swim,
+          rightLabel: "轮滑",
+          rightTotal: skate,
+          overlapCount: maxBoth,
+          neitherCount: neither,
+          highlightZone: "all" as const,
+          stickerRow: {
+            stageMode: (phase === 0 ? "raw" : "stickers") as "raw" | "stickers",
+            extremumLabel: "最多" as const,
+            leftPlaced: phase >= 1 ? swim : 0,
+            rightPlaced: phase >= 2 ? skate : 0,
+            rightFrom: "left" as const,
+            focus: (phase === 2 || phase === 3 ? "double" : "none") as
+              | "none"
+              | "empty"
+              | "double",
+            revealDouble: phase >= 3,
+            revealBreakdown: phase >= 4,
+          },
+          annotation,
+        });
+
+        return {
+          problemStatement: `二（2）班一共有 ${total} 名同学，其中会游泳的有 ${swim} 人，会轮滑的有 ${skate} 人。请问「最多」有多少名同学两项运动都会？`,
+          formulas: [
+            {
+              id: "vov5-1",
+              latex: `\\text{两项都会} \\le \\text{绿贴纸} = ${skate}\\text{ 张}`,
+              comment: "两项都会的同学，每人都要用掉 1 张绿贴纸",
+            },
+            {
+              id: "vov5-2",
+              latex: `${swim} - ${skate} = ${onlySwim}\\text{（人只会游泳）}`,
+              comment: "蓝贴纸比绿贴纸多出来的，只能单独贴",
+            },
+            {
+              id: "vov5-3",
+              latex: `${total} - ${swim} = ${neither}\\text{（人两项都不会）}`,
+              comment: "一张贴纸都没拿到的同学",
+            },
+          ],
+          steps: teachingSteps([
+            {
+              tag: "审题猜想",
+              title: `还是 ${total} 名同学，这次问「最多」几人两项都会，可能 ${total} 人都会吗？`,
+              narration: `和上一题比，人数条件完全一样，只是把「至少」换成了「最多」！先别急着动手，直觉猜一猜：有没有可能全班 ${total} 人全都两项运动都会？`,
+              activeFormulaIndices: [],
+              liveStats: [
+                { label: "全班人数", value: `${total} 人` },
+                { label: "会游泳 / 会轮滑", value: `${swim} / ${skate} 人` },
+                { label: "最多两项都会", value: "? 人", tone: "coral" },
+              ],
+              checkpoint: {
+                question: `有可能全班 ${total} 人都两项都会吗？`,
+                options: ["有可能", "不可能", "说不准"],
+                correctIndex: 1,
+                feedbackCorrect: `没错！会游泳的只有 ${swim} 人，不可能 ${total} 人都会。接下来我们再用「发贴纸」的办法，看看最多能叠出几人！`,
+                feedbackWrong: `看条件：会游泳的只有 ${swim} 人，比全班 ${total} 人少，全班可能人人都两项都会吗？`,
+              },
+              sceneState: scene(0, `全班 ${total} 名同学：会游泳 ${swim} 人、会轮滑 ${skate} 人，最多几人两项都会？`),
+            },
+            {
+              tag: "用贴纸想发法",
+              title: "请出蓝、绿贴纸！蓝贴纸发完后，想让两张都有的人尽量多，绿贴纸该发给谁？",
+              narration: `和上一题一样，我们用蓝贴纸代表会游泳、绿贴纸代表会轮滑。${swim} 张蓝贴纸先从左往右发完了。这次我们希望两张都有的人越多越好，绿贴纸应该发给谁？`,
+              activeFormulaIndices: [],
+              liveStats: [
+                { label: "蓝贴纸", value: `${swim} 张发完`, tone: "blue" },
+                { label: "绿贴纸", value: `${skate} 张待发`, tone: "teal" },
+                { label: "最多两张都有", value: "? 人", tone: "coral" },
+              ],
+              checkpoint: {
+                question: "想让两张都有的人尽量多，绿贴纸应该发给谁？",
+                options: ["已经有蓝贴纸的同学", "手里空着的同学", "随便发都一样"],
+                correctIndex: 0,
+                feedbackCorrect: "对！每张绿贴纸都叠在蓝贴纸上，每发 1 张就多 1 个两张都有的同学。",
+                feedbackWrong: "如果发给空着的同学，他只拿 1 张，两张都有的人就没变多。再想想？",
+              },
+              sceneState: scene(1, "用贴纸来标记：蓝贴纸从左边发完，绿贴纸还没发"),
+            },
+            {
+              tag: "全部叠上",
+              title: "绿贴纸全部叠在蓝贴纸上，现在两张都有的有几人？",
+              narration: `绿贴纸也从左边开始发，每张都贴给已经拿着蓝贴纸的同学。看珊瑚色底色里的同学，数一数现在两张都有的有几人？`,
+              activeFormulaIndices: [],
+              liveStats: [
+                { label: "绿贴纸", value: "全部叠着贴", tone: "teal" },
+                { label: "最多两张都有", value: "? 人", tone: "coral" },
+              ],
+              checkpoint: numberCheckpoint(
+                "绿贴纸全部叠在蓝贴纸上，两张都有的有几人？",
+                maxBoth,
+                " 人",
+                `${skate} 张绿贴纸每张都叠在蓝贴纸上，就有 ${maxBoth} 人两张都有。`,
+              ),
+              sceneState: scene(2, "绿贴纸全部贴给已经拿着蓝贴纸的同学"),
+            },
+            {
+              tag: "还能更多吗",
+              title: `已经有 ${maxBoth} 人两张都有了，还能再多吗？`,
+              narration: `两项都会的同学，每人身上都有 1 张绿贴纸。绿贴纸一共只有 ${skate} 张，已经全部发完了。还有办法让两张都有的人超过 ${maxBoth} 吗？`,
+              activeFormulaIndices: [0],
+              liveStats: [
+                { label: "绿贴纸还剩", value: "0 张" },
+                { label: "两张都有", value: `${maxBoth} 人`, tone: "coral" },
+              ],
+              checkpoint: {
+                question: `两张都有的人能超过 ${maxBoth} 人吗？`,
+                options: ["不能，绿贴纸已经用完了", "能，再找几个同学", "能，把蓝贴纸换成绿贴纸"],
+                correctIndex: 0,
+                feedbackCorrect: `对！每个两张都有的同学都要用 1 张绿贴纸，绿贴纸只有 ${skate} 张，最多就是 ${maxBoth} 人。`,
+                feedbackWrong: `会轮滑的只有 ${skate} 人，贴纸不能凭空多出来。两张都有的同学每人要用掉 1 张绿贴纸哦。`,
+              },
+              sceneState: scene(3, `绿贴纸只有 ${skate} 张，全部都叠着贴了`),
+            },
+            {
+              tag: "验证与回顾",
+              title: `最多有 ${maxBoth} 人两项都会：能做到，也不可能更多`,
+              narration: `能做到：只会游泳的 ${onlySwim} 人 + 两项都会的 ${maxBoth} 人 + 两项都不会的 ${neither} 人 = ${total} 人。不可能更多：两项都会的人一定也会轮滑，会轮滑的只有 ${skate} 人。把这两题放在一起看：两项都会的人，最多 ${maxBoth} 人，最少要看贴纸比全班多出几张。`,
+              tipTitle: "最多重叠口诀",
+              tipBody: "求最多：少的那一堆全部叠上去，最多就是人数少的那一项。求最少：先补空位，补不下的才叠。",
+              activeFormulaIndices: [0, 1, 2],
+              liveStats: [
+                { label: "只会游泳", value: `${onlySwim} 人`, tone: "blue" },
+                { label: "两项都不会", value: `${neither} 人` },
+                { label: "最多两项都会", value: `${maxBoth} 人`, tone: "coral" },
+              ],
+              sceneState: scene(4, `验算：${onlySwim} + ${maxBoth} + ${neither} = ${total} 人`),
             },
           ]),
         };
