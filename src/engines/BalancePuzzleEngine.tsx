@@ -6,8 +6,13 @@ function getSeesawBadge(text: string): { icon: string; count: string } {
   if (text.includes("小狗")) return { icon: "🐶", count: text };
   if (text.includes("小猫")) return { icon: "🐱", count: text };
   if (text.includes("小鸭")) return { icon: "🐥", count: text };
+  if (text.includes("小羊")) return { icon: "🐑", count: text };
+  if (text.includes("大鹅") || text.includes("小鹅")) return { icon: "🦢", count: text };
+  if (text.includes("小鸡")) return { icon: "🐔", count: text };
   if (text.includes("西瓜")) return { icon: "🍉", count: text };
   if (text.includes("菠萝")) return { icon: "🍍", count: text };
+  if (text.includes("苹果")) return { icon: "🍎", count: text };
+  if (text.includes("橘子")) return { icon: "🍊", count: text };
   return { icon: "⚖️", count: text };
 }
 
@@ -219,6 +224,15 @@ export function BalancePuzzleEngine({
 
   if (scene.mode === "swap") {
     const rows = scene.swapRows ?? [];
+    const compact = rows.length >= 4;
+    const startY = compact ? 74 : 96;
+    const rowGap = compact ? 74 : 94;
+    const rowH = compact ? 54 : 62;
+    const textY = compact ? 33 : 37;
+    const leftW = 236;
+    const eqX = 276;
+    const rightX = 316;
+    const rightW = 224;
     return (
       <StageFrame ariaLabel="等量代换推理舞台">
         {scene.annotation && (
@@ -245,85 +259,89 @@ export function BalancePuzzleEngine({
           </motion.g>
         )}
 
-        <g transform="translate(110, 96)">
-          {rows.map((row, idx) => (
-            <g
-              key={`${row.left}-${idx}`}
-              transform={`translate(0, ${idx * 94})`}
-            >
-              <motion.g
-                initial={{ opacity: 0, y: 8 }}
-                animate={{ opacity: 1, y: 0 }}
-                transition={{ delay: idx * 0.08 }}
+        <g transform={`translate(110, ${startY})`}>
+          {rows.map((row, idx) => {
+            const leftFontSize = row.left.length > 13 ? 13.5 : row.left.length > 10 ? 14.5 : 16;
+            const rightFontSize = row.right.length > 13 ? 13.5 : row.right.length > 10 ? 14.5 : 16;
+            return (
+              <g
+                key={`${row.left}-${idx}`}
+                transform={`translate(0, ${idx * rowGap})`}
               >
-                <rect
-                  width="210"
-                  height="62"
-                  rx="14"
-                  fill={
-                    row.highlight
-                      ? "var(--accent-coral-soft)"
-                      : "var(--bg-surface)"
-                  }
-                  stroke={
-                    row.highlight
-                      ? "var(--accent-coral)"
-                      : "var(--border-strong)"
-                  }
-                  strokeWidth="2"
-                />
-                <text
-                  x="105"
-                  y="37"
-                  textAnchor="middle"
-                  fontSize="16"
-                  fontWeight="800"
-                  fill="var(--ink-primary)"
+                <motion.g
+                  initial={{ opacity: 0, y: 8 }}
+                  animate={{ opacity: 1, y: 0 }}
+                  transition={{ delay: idx * 0.08 }}
                 >
-                  {row.left}
-                </text>
+                  <rect
+                    width={leftW}
+                    height={rowH}
+                    rx="14"
+                    fill={
+                      row.highlight
+                        ? "var(--accent-coral-soft)"
+                        : "var(--bg-surface)"
+                    }
+                    stroke={
+                      row.highlight
+                        ? "var(--accent-coral)"
+                        : "var(--border-strong)"
+                    }
+                    strokeWidth="2"
+                  />
+                  <text
+                    x={leftW / 2}
+                    y={textY}
+                    textAnchor="middle"
+                    fontSize={leftFontSize}
+                    fontWeight="800"
+                    fill="var(--ink-primary)"
+                  >
+                    {row.left}
+                  </text>
 
-                <text
-                  x="270"
-                  y="38"
-                  textAnchor="middle"
-                  fontSize="22"
-                  fontWeight="900"
-                  fill="var(--accent-coral)"
-                >
-                  =
-                </text>
+                  <text
+                    x={eqX}
+                    y={textY + 1}
+                    textAnchor="middle"
+                    fontSize="22"
+                    fontWeight="900"
+                    fill="var(--accent-coral)"
+                  >
+                    =
+                  </text>
 
-                <rect
-                  x="330"
-                  width="210"
-                  height="62"
-                  rx="14"
-                  fill={
-                    row.highlight
-                      ? "var(--accent-teal-soft)"
-                      : "var(--bg-surface)"
-                  }
-                  stroke={
-                    row.highlight
-                      ? "var(--accent-teal)"
-                      : "var(--border-strong)"
-                  }
-                  strokeWidth="2"
-                />
-                <text
-                  x="435"
-                  y="37"
-                  textAnchor="middle"
-                  fontSize="16"
-                  fontWeight="800"
-                  fill="var(--ink-primary)"
-                >
-                  {row.right}
-                </text>
-              </motion.g>
-            </g>
-          ))}
+                  <rect
+                    x={rightX}
+                    width={rightW}
+                    height={rowH}
+                    rx="14"
+                    fill={
+                      row.highlight
+                        ? "var(--accent-teal-soft)"
+                        : "var(--bg-surface)"
+                    }
+                    stroke={
+                      row.highlight
+                        ? "var(--accent-teal)"
+                        : "var(--border-strong)"
+                    }
+                    strokeWidth="2"
+                  />
+                  <text
+                    x={rightX + rightW / 2}
+                    y={textY}
+                    textAnchor="middle"
+                    fontSize={rightFontSize}
+                    fontWeight="800"
+                    fill="var(--ink-primary)"
+                  >
+                    {row.right}
+                  </text>
+                </motion.g>
+              </g>
+            );
+          })}
         </g>
       </StageFrame>
     );

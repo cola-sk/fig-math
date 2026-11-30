@@ -11,12 +11,13 @@ import { TopBar } from "./components/TopBar";
 import {
   GRADE_CATALOG,
   VISIBLE_LESSONS,
+  getEditionFilterMeta,
   getLessonById,
   getLessonMetaForEdition,
   getLessonsByGrade,
 } from "./data/lessons";
 import { SceneRenderer } from "./engines/SceneRenderer";
-import type { EditionId, GradeFilter, TierFilter } from "./types/lesson";
+import type { EditionFilter, GradeFilter, TierFilter } from "./types/lesson";
 import {
   loadProgress,
   loadSelectedEdition,
@@ -61,11 +62,11 @@ function parseHash(): RouteState {
 
 export function App() {
   const initial = parseHash();
-  const [selectedEdition, setSelectedEdition] = useState<EditionId>(() =>
-    loadSelectedEdition(),
-  );
   const [selectedGrade, setSelectedGrade] = useState<GradeFilter>(() =>
     loadSelectedGrade(),
+  );
+  const [selectedEdition, setSelectedEdition] = useState<EditionFilter>(() =>
+    loadSelectedEdition(),
   );
   const [selectedTier, setSelectedTier] = useState<TierFilter>("all");
   const [lessonId, setLessonId] = useState(initial.lessonId);
@@ -86,6 +87,22 @@ export function App() {
     () =>
       GRADE_CATALOG.find((g) => g.value === selectedGrade) ?? GRADE_CATALOG[0],
     [selectedGrade],
+  );
+  const activeEditionMeta = useMemo(
+    () => getEditionFilterMeta(selectedEdition),
+    [selectedEdition],
+  );
+  const gradeCounts = useMemo(
+    () =>
+      ([1, 2, 3, 4, 5, 6] as const)
+        .map((g) => ({
+          grade: g,
+          label: `${["一", "二", "三", "四", "五", "六"][g - 1]}年级`,
+          count: getLessonsByGrade(String(g) as GradeFilter, selectedEdition)
+            .length,
+        }))
+        .filter((item) => item.count > 0),
+    [selectedEdition],
   );
 
   const lesson = useMemo(() => {
@@ -173,16 +190,44 @@ export function App() {
     return () => stopSpeech();
   }, [lessonsInGrade.length, speechEnabled, currentStep]);
 
-  const handleSelectEdition = useCallback((nextEdition: EditionId) => {
-    setSelectedEdition(nextEdition);
-    saveSelectedEdition(nextEdition);
-  }, []);
+  const handleSelectEdition = useCallback(
+    (nextEdition: EditionFilter) => {
+      setSelectedEdition(nextEdition);
+      saveSelectedEdition(nextEdition);
+      const currentMatches = getLessonsByGrade(selectedGrade, nextEdition);
+      if (currentMatches.length === 0) {
+        setSelectedGrade("all");
+        saveSelectedGrade("all");
+        const allMatches = getLessonsByGrade("all", nextEdition);
+        if (allMatches.length > 0 && !allMatches.some((l) => l.id === lessonId)) {
+          setLessonId(allMatches[0].id);
+          setVariantId(allMatches[0].variants[0].id);
+          setStepIndex(0);
+        }
+      } else if (!currentMatches.some((l) => l.id === lessonId)) {
+        setLessonId(currentMatches[0].id);
+        setVariantId(currentMatches[0].variants[0].id);
+        setStepIndex(0);
+      }
+    },
+    [selectedGrade, lessonId],
+  );
 
   const handleSelectGrade = useCallback(
     (nextGrade: GradeFilter) => {
       setSelectedGrade(nextGrade);
       saveSelectedGrade(nextGrade);
-      const matches = getLessonsByGrade(nextGrade, selectedEdition);
+      let effectiveEdition = selectedEdition;
+      let matches = getLessonsByGrade(nextGrade, effectiveEdition);
+      if (matches.length === 0 && effectiveEdition !== "all") {
+        const allEditionMatches = getLessonsByGrade(nextGrade, "all");
+        if (allEditionMatches.length > 0) {
+          effectiveEdition = "all";
+          matches = allEditionMatches;
+          setSelectedEdition("all");
+          saveSelectedEdition("all");
+        }
+      }
       if (matches.length > 0) {
         setLessonId((prevId) => {
           const stillExists = matches.some((m) => m.id === prevId);
@@ -213,9 +258,17 @@ export function App() {
   const handleSelectLesson = useCallback(
     (nextLessonId: string, nextVariantId?: string) => {
       const target = getLessonById(nextLessonId);
-      const targetGrade = getLessonMetaForEdition(target, selectedEdition).grade;
+      const targetGrade = getLessonMetaForEdition(
+        target,
+        selectedEdition,
+        selectedGrade,
+      ).grade;
       setSelectedGrade((prevGrade) => {
-        if (prevGrade !== "all" && String(targetGrade) !== prevGrade) {
+        if (prevGrade === "all") return prevGrade;
+        const fitsCurrent = getLessonsByGrade(prevGrade, selectedEdition).some(
+          (l) => l.id === target.id,
+        );
+        if (!fitsCurrent) {
           const nextGrade = String(targetGrade) as GradeFilter;
           saveSelectedGrade(nextGrade);
           return nextGrade;
@@ -226,7 +279,7 @@ export function App() {
       setVariantId(nextVariantId ?? target.variants[0].id);
       setStepIndex(0);
     },
-    [selectedEdition],
+    [selectedEdition, selectedGrade],
   );
 
   const handleSelectVariant = useCallback((nextVariantId: string) => {
@@ -315,6 +368,8 @@ export function App() {
         {lessonsInGrade.length === 0 ? (
           <GradeRoadmapView
             gradeMeta={activeGradeMeta}
+            editionMeta={activeEditionMeta}
+            gradeCounts={gradeCounts}
             onSelectGrade={handleSelectGrade}
           />
         ) : (
@@ -323,6 +378,7 @@ export function App() {
             <div className="flex min-w-0 flex-col gap-4">
               <LessonHeader
                 lesson={lesson}
+                selectedGrade={selectedGrade}
                 selectedEdition={selectedEdition}
                 activeVariantId={variant.id}
                 selectedTier={selectedTier}

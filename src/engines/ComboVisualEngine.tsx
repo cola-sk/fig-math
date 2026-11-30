@@ -1,8 +1,35 @@
 import { motion } from "motion/react";
 import type { ComboVisualSceneState } from "../types/lesson";
+import {
+  BeakerMixStage,
+  CowPastureStage,
+  CycleStage,
+  GaussStairsStage,
+  OddEvenStage,
+  PigeonholeStage,
+} from "./ComboStoryStages";
 import { StageFrame } from "./StageFrame";
 
 export function ComboVisualEngine({ scene }: { scene: ComboVisualSceneState }) {
+  if (scene.mode === "cycle" && scene.cycleSpec) {
+    return <CycleStage scene={scene} />;
+  }
+  if (scene.mode === "gauss-stairs" && scene.gaussSpec) {
+    return <GaussStairsStage scene={scene} />;
+  }
+  if (scene.mode === "cow-pasture" && scene.pastureSpec) {
+    return <CowPastureStage scene={scene} />;
+  }
+  if (scene.mode === "beaker-mix" && scene.beakerSpec) {
+    return <BeakerMixStage scene={scene} />;
+  }
+  if (scene.mode === "odd-even" && scene.oddEvenSpec) {
+    return <OddEvenStage scene={scene} />;
+  }
+  if (scene.mode === "pigeonhole" && scene.pigeonholeSpec) {
+    return <PigeonholeStage scene={scene} />;
+  }
+
   if (scene.mode === "pattern") {
     const positions = [
       { x: 12, y: 12 },

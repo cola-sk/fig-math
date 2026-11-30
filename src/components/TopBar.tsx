@@ -62,16 +62,19 @@ import {
 } from "lucide-react";
 import {
   EDITION_CATALOG,
+  EDITION_FILTER_CATALOG,
   GRADE_CATALOG,
   TIER_BADGE_MAP,
   TIER_CATALOG,
+  getEditionFilterMeta,
   getLessonMetaForEdition,
   getLessonsByGrade,
-  isEditionId,
+  getMatchingEditionsForLesson,
+  isEditionFilter,
   isGradeFilter,
 } from "../data/lessons";
 import type {
-  EditionId,
+  EditionFilter,
   GradeFilter,
   MathLesson,
   TierFilter,
@@ -82,13 +85,13 @@ import { toggleColorScheme } from "../utils/theme";
 
 interface TopBarProps {
   lessons: MathLesson[];
-  selectedEdition: EditionId;
+  selectedEdition: EditionFilter;
   selectedGrade: GradeFilter;
   selectedTier: TierFilter;
   activeLessonId: string;
   progress: ProgressState;
   speechEnabled: boolean;
-  onSelectEdition: (edition: EditionId) => void;
+  onSelectEdition: (edition: EditionFilter) => void;
   onSelectGrade: (grade: GradeFilter) => void;
   onSelectTier: (tier: TierFilter) => void;
   onToggleSpeech: (enabled: boolean) => void;
@@ -97,7 +100,7 @@ interface TopBarProps {
 }
 
 export function TopBar({
-  lessons,
+  lessons: _lessons,
   selectedEdition,
   selectedGrade,
   selectedTier,
@@ -115,11 +118,23 @@ export function TopBar({
   const [searchOpen, setSearchOpen] = useState(false);
   const [, setSchemeTick] = useState(0);
 
-  const editionMeta =
-    EDITION_CATALOG.find((e) => e.id === selectedEdition) ?? EDITION_CATALOG[0];
+  const editionMeta = getEditionFilterMeta(selectedEdition);
+  const gradeMeta =
+    GRADE_CATALOG.find((g) => g.value === selectedGrade) ?? GRADE_CATALOG[0];
 
-  const totalVariants = lessons.reduce((acc, l) => acc + l.variants.length, 0);
-  const completedCount = progress.completedVariants.length;
+  const editionLessons = getLessonsByGrade("all", selectedEdition);
+  const totalVariants = editionLessons.reduce(
+    (acc, l) => acc + l.variants.length,
+    0,
+  );
+  const completedCount = editionLessons.reduce(
+    (acc, l) =>
+      acc +
+      l.variants.filter((v) =>
+        progress.completedVariants.includes(`${l.id}:${v.id}`),
+      ).length,
+    0,
+  );
   const percent =
     totalVariants > 0 ? Math.round((completedCount / totalVariants) * 100) : 0;
 
@@ -127,22 +142,40 @@ export function TopBar({
 
   const drawerChapters = Array.from(
     drawerLessons.reduce((map, lesson) => {
-      const meta = getLessonMetaForEdition(lesson, selectedEdition);
-      const list = map.get(meta.chapterTitle) ?? [];
+      const meta = getLessonMetaForEdition(
+        lesson,
+        selectedEdition,
+        selectedGrade,
+      );
+      const groupKey =
+        selectedEdition === "all" && selectedGrade === "all"
+          ? `${lesson.gradeLabel}核心母题`
+          : meta.chapterTitle;
+      const list = map.get(groupKey) ?? [];
       list.push(lesson);
-      map.set(meta.chapterTitle, list);
+      map.set(groupKey, list);
       return map;
     }, new Map<string, MathLesson[]>()),
   );
 
   const allChapters = Array.from(
-    lessons.reduce((map, lesson) => {
-      const list = map.get(lesson.chapterTitle) ?? [];
+    editionLessons.reduce((map, lesson) => {
+      const meta = getLessonMetaForEdition(lesson, selectedEdition);
+      const groupKey =
+        selectedEdition === "all"
+          ? `${lesson.gradeLabel}核心母题`
+          : meta.chapterTitle;
+      const list = map.get(groupKey) ?? [];
       list.push(lesson);
-      map.set(lesson.chapterTitle, list);
+      map.set(groupKey, list);
       return map;
     }, new Map<string, MathLesson[]>()),
   );
+
+  const editionItems = EDITION_FILTER_CATALOG.map((ed) => ({
+    value: ed.value,
+    label: ed.shortName,
+  }));
 
   const gradeItems = GRADE_CATALOG.map((g) => ({
     value: g.value,
@@ -157,16 +190,17 @@ export function TopBar({
   return (
     <header className="sticky top-0 z-20 border-b border-[var(--border-subtle)] bg-[var(--bg-page)]/94 backdrop-blur-md">
       <div className="mx-auto flex max-w-[1360px] flex-wrap items-center justify-between sm:flex-nowrap gap-3 px-4 py-2.5 sm:px-6">
-        {/* Left: Brand Logo (flush-left aligned with main content) + Drawer + Grade Select + Lesson Select */}
+        {/* Left: Brand Logo + Drawer + Grade (Primary) + Edition (Secondary, default all) + Lesson */}
         <div className="flex w-full min-w-0 items-center gap-2 sm:w-auto sm:gap-2.5">
           <Button
             aria-label="图数实验室"
             type="button"
             onClick={() => {
-              onSelectEdition("doubanjiang");
-              onSelectGrade("2");
+              onSelectGrade("all");
+              onSelectEdition("all");
               onSelectTier("all");
-              onSelectLesson(lessons[0].id);
+              const defaultLessons = getLessonsByGrade("all", "all");
+              if (defaultLessons[0]) onSelectLesson(defaultLessons[0].id);
             }}
             className="flex shrink-0 cursor-pointer items-center gap-2.5 bg-transparent border-0 p-0 text-left"
           >
@@ -182,7 +216,7 @@ export function TopBar({
                 图数实验室
               </span>
               <span className="hidden text-[11px] font-semibold text-[var(--ink-muted)] sm:inline">
-                {editionMeta.shortName}
+                {gradeMeta.label} · {editionMeta.shortName}
               </span>
             </span>
           </Button>
@@ -203,7 +237,7 @@ export function TopBar({
                     图数实验室 · 课程目录
                   </DrawerTitle>
                   <DrawerDescription className="mt-1 text-xs text-[var(--ink-secondary)]">
-                    {editionMeta.name}（{editionMeta.publisher}）
+                    {gradeMeta.label} · {editionMeta.name}
                   </DrawerDescription>
                 </div>
                 <DrawerClose
@@ -214,51 +248,15 @@ export function TopBar({
                 </DrawerClose>
               </div>
 
-              {/* Parent / Teacher Curriculum Filters inside Drawer */}
+              {/* Parent / Teacher Curriculum Filters inside Drawer: Grade FIRST, then Textbook Edition */}
               <div className="space-y-3 border-b border-[var(--border-subtle)] py-3">
                 <div>
                   <div className="mb-1.5 flex items-center gap-1 text-[11px] font-bold text-[var(--ink-muted)]">
-                    <BookMarked
-                      className="h-3.5 w-3.5 text-[var(--accent-teal)]"
+                    <GraduationCap
+                      className="h-3.5 w-3.5 text-[var(--accent-coral)]"
                       aria-hidden="true"
                     />
-                    <span>奥数教材版本</span>
-                  </div>
-                  <ToggleGroup
-                    aria-label="奥数教材版本"
-                    value={[selectedEdition]}
-                    deselectable={false}
-                    onValueChange={(vals) => {
-                      const next = vals[0];
-                      if (next && isEditionId(next)) onSelectEdition(next);
-                    }}
-                    className="grid grid-cols-2 gap-1.5"
-                  >
-                    {EDITION_CATALOG.map((ed) => {
-                      const active = selectedEdition === ed.id;
-                      return (
-                        <Toggle
-                          key={ed.id}
-                          value={ed.id}
-                          disabled={!ed.ready}
-                          className={`rounded-lg border px-2.5 py-1.5 text-left text-xs font-semibold transition ${
-                            active
-                              ? "border-[var(--accent-teal)] bg-[var(--accent-teal-soft)] text-[var(--accent-teal)]"
-                              : ed.ready
-                                ? "cursor-pointer border-[var(--border-subtle)] bg-[var(--bg-stage)] text-[var(--ink-primary)]"
-                                : "cursor-not-allowed border-[var(--border-subtle)] bg-[var(--bg-stage)]/60 text-[var(--ink-muted)] opacity-70"
-                          }`}
-                        >
-                          <div className="truncate">{ed.shortName}</div>
-                        </Toggle>
-                      );
-                    })}
-                  </ToggleGroup>
-                </div>
-
-                <div>
-                  <div className="mb-1.5 text-[11px] font-bold text-[var(--ink-muted)]">
-                    按年级筛选
+                    <span>按年级筛选</span>
                   </div>
                   <ToggleGroup
                     aria-label="抽屉按年级筛选"
@@ -283,6 +281,53 @@ export function TopBar({
                           }`}
                         >
                           {grade.shortLabel}
+                        </Toggle>
+                      );
+                    })}
+                  </ToggleGroup>
+                </div>
+
+                <div>
+                  <div className="mb-1.5 flex items-center gap-1 text-[11px] font-bold text-[var(--ink-muted)]">
+                    <BookMarked
+                      className="h-3.5 w-3.5 text-[var(--accent-teal)]"
+                      aria-hidden="true"
+                    />
+                    <span>按教材版本筛选（默认全部）</span>
+                  </div>
+                  <ToggleGroup
+                    aria-label="奥数教材版本"
+                    value={[selectedEdition]}
+                    deselectable={false}
+                    onValueChange={(vals) => {
+                      const next = vals[0];
+                      if (next && isEditionFilter(next)) onSelectEdition(next);
+                    }}
+                    className="grid grid-cols-2 gap-1.5"
+                  >
+                    {EDITION_FILTER_CATALOG.map((ed) => {
+                      const active = selectedEdition === ed.value;
+                      const count = getLessonsByGrade(
+                        selectedGrade,
+                        ed.value,
+                      ).length;
+                      return (
+                        <Toggle
+                          key={ed.value}
+                          value={ed.value}
+                          disabled={!ed.ready}
+                          className={`flex items-center justify-between gap-1 rounded-lg border px-2.5 py-1.5 text-left text-xs font-semibold transition ${
+                            active
+                              ? "border-[var(--accent-teal)] bg-[var(--accent-teal-soft)] text-[var(--accent-teal)]"
+                              : ed.ready
+                                ? "cursor-pointer border-[var(--border-subtle)] bg-[var(--bg-stage)] text-[var(--ink-primary)]"
+                                : "cursor-not-allowed border-[var(--border-subtle)] bg-[var(--bg-stage)]/60 text-[var(--ink-muted)] opacity-70"
+                          }`}
+                        >
+                          <span className="truncate">{ed.shortName}</span>
+                          <span className="shrink-0 text-[10px] opacity-75">
+                            {count}讲
+                          </span>
                         </Toggle>
                       );
                     })}
@@ -328,14 +373,9 @@ export function TopBar({
                 {drawerChapters.length === 0 ? (
                   <div className="rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-stage)] p-4 text-center text-xs text-[var(--ink-secondary)] space-y-2">
                     <p className="font-semibold text-[var(--ink-primary)]">
-                      {editionMeta.shortName} ·{" "}
-                      {
-                        GRADE_CATALOG.find((g) => g.value === selectedGrade)
-                          ?.label
-                      }
-                      正在制作中
+                      {gradeMeta.label} · {editionMeta.shortName} 正在制作中
                     </p>
-                    <p>可先切换到「二年级 / 三年级 / 四年级」体验动图。</p>
+                    <p>可先切换到「全部年级」或「全部教材」体验已上线专题。</p>
                   </div>
                 ) : (
                   drawerChapters.map(([chapterTitle, chapterLessons]) => (
@@ -349,6 +389,11 @@ export function TopBar({
                           const meta = getLessonMetaForEdition(
                             lesson,
                             selectedEdition,
+                            selectedGrade,
+                          );
+                          const matchedEditions = getMatchingEditionsForLesson(
+                            lesson,
+                            selectedGrade,
                           );
                           const visibleVariants =
                             selectedTier === "all"
@@ -361,6 +406,12 @@ export function TopBar({
                               `${lesson.id}:${v.id}`,
                             ),
                           ).length;
+                          const subLabel =
+                            selectedEdition === "all"
+                              ? matchedEditions.length >= EDITION_CATALOG.length
+                                ? `${meta.gradeLabel} · 五大教材全收录`
+                                : `${meta.gradeLabel} · ${matchedEditions.map((e) => e.shortName).join(" / ")}`
+                              : `${meta.gradeLabel} · ${meta.weekLabel}`;
 
                           return (
                             <li key={lesson.id}>
@@ -378,8 +429,8 @@ export function TopBar({
                               >
                                 <div className="min-w-0">
                                   <div className="truncate">{lesson.title}</div>
-                                  <div className="text-xs text-[var(--ink-muted)]">
-                                    {meta.gradeLabel} · {meta.weekLabel}
+                                  <div className="truncate text-xs text-[var(--ink-muted)]">
+                                    {subLabel}
                                   </div>
                                 </div>
                                 <span className="ml-2 shrink-0 rounded-full bg-[var(--bg-surface)] px-2 py-0.5 text-xs font-semibold text-[var(--ink-secondary)] border border-[var(--border-subtle)]">
@@ -413,7 +464,7 @@ export function TopBar({
             </DrawerContent>
           </Drawer>
 
-          {/* Grade Selector */}
+          {/* 1. Primary Dimension: Grade Selector */}
           <Select
             aria-label="选择年级"
             items={gradeItems}
@@ -469,7 +520,72 @@ export function TopBar({
             </SelectContent>
           </Select>
 
-          {/* Lesson List Selector right after Grade */}
+          {/* 2. Secondary Dimension: Edition Selector (defaults to "all" = 全部教材) */}
+          <Select
+            aria-label="选择教材版本"
+            items={editionItems}
+            value={selectedEdition}
+            onValueChange={(next) => {
+              if (next && isEditionFilter(next)) {
+                onSelectEdition(next);
+              }
+            }}
+          >
+            <SelectTrigger
+              aria-label="选择教材版本"
+              className="h-9 min-w-0 max-w-[136px] sm:max-w-[164px]"
+            >
+              <span className="inline-flex items-center gap-1.5 truncate">
+                <BookMarked
+                  className="h-3.5 w-3.5 shrink-0 text-[var(--accent-teal)]"
+                  aria-hidden="true"
+                />
+                <span className="truncate">
+                  <SelectValue />
+                </span>
+              </span>
+              <ChevronDown
+                className="h-3.5 w-3.5 shrink-0 text-[var(--ink-muted)]"
+                aria-hidden="true"
+              />
+            </SelectTrigger>
+            <SelectContent sideOffset={6} align="start">
+              {EDITION_FILTER_CATALOG.map((ed, index) => {
+                const count = getLessonsByGrade(selectedGrade, ed.value).length;
+                return (
+                  <div key={ed.value}>
+                    {index === 1 && <SelectSeparator />}
+                    <SelectItem value={ed.value}>
+                      <span className="flex flex-col gap-0.5 py-0.5">
+                        <span className="flex items-center gap-2">
+                          <span className="font-semibold text-[var(--ink-primary)]">
+                            {ed.name}
+                          </span>
+                          <span
+                            className={`rounded-full px-1.5 py-0.5 text-[10px] font-semibold ${
+                              count > 0
+                                ? "bg-[var(--bg-surface-muted)] text-[var(--ink-secondary)]"
+                                : "bg-[var(--bg-stage)] text-[var(--ink-muted)]"
+                            }`}
+                          >
+                            {count > 0 ? `${count}讲` : "本年级暂无"}
+                          </span>
+                        </span>
+                        <span className="text-[10px] text-[var(--ink-muted)]">
+                          {ed.publisher}
+                        </span>
+                      </span>
+                      <SelectItemIndicator>
+                        <Check className="h-3.5 w-3.5" aria-hidden="true" />
+                      </SelectItemIndicator>
+                    </SelectItem>
+                  </div>
+                );
+              })}
+            </SelectContent>
+          </Select>
+
+          {/* 3. Lesson List Selector right after Grade & Edition */}
           {drawerLessons.length > 0 && (
             <Select
               aria-label="切换本年级专题"
@@ -499,16 +615,30 @@ export function TopBar({
               </SelectTrigger>
               <SelectContent sideOffset={6} align="start">
                 {drawerLessons.map((lesson) => {
-                  const meta = getLessonMetaForEdition(lesson, selectedEdition);
+                  const meta = getLessonMetaForEdition(
+                    lesson,
+                    selectedEdition,
+                    selectedGrade,
+                  );
+                  const matchedEditions = getMatchingEditionsForLesson(
+                    lesson,
+                    selectedGrade,
+                  );
                   const shortTitle = lesson.title.replace(/（.*?）/g, "");
                   const doneCount = lesson.variants.filter((v) =>
                     progress.completedVariants.includes(`${lesson.id}:${v.id}`),
                   ).length;
+                  const tagText =
+                    selectedEdition !== "all"
+                      ? meta.weekLabel
+                      : selectedGrade === "all"
+                        ? lesson.gradeLabel
+                        : `${matchedEditions.length}套教材`;
                   return (
                     <SelectItem key={lesson.id} value={lesson.id}>
                       <span className="flex items-center gap-2 min-w-0">
                         <span className="rounded bg-[var(--bg-surface-muted)] px-1.5 py-0.5 font-mono text-[10px] font-semibold text-[var(--ink-muted)] shrink-0">
-                          {meta.weekLabel}
+                          {tagText}
                         </span>
                         <span className="truncate">{shortTitle}</span>
                         <span className="text-[10px] text-[var(--ink-muted)] shrink-0">
@@ -617,6 +747,14 @@ export function TopBar({
                       <CommandGroupLabel>{chapterTitle}</CommandGroupLabel>
                       {chapterLessons.flatMap((lesson) =>
                         lesson.variants.map((variant) => {
+                          const meta = getLessonMetaForEdition(
+                            lesson,
+                            selectedEdition,
+                          );
+                          const matchedEditions = getMatchingEditionsForLesson(
+                            lesson,
+                            "all",
+                          );
                           const done = progress.completedVariants.includes(
                             `${lesson.id}:${variant.id}`,
                           );
@@ -627,18 +765,24 @@ export function TopBar({
                               value={`${lesson.id}::${variant.id}`}
                               keywords={[
                                 lesson.title,
-                                lesson.gradeLabel,
-                                lesson.weekLabel,
+                                meta.gradeLabel,
+                                meta.weekLabel,
+                                meta.chapterTitle,
                                 variant.title,
                                 variant.modeLabel,
-                                variant.bookPart,
                                 tierInfo.label,
                                 ...lesson.keywords,
+                                ...lesson.editionMappings.flatMap((m) => [
+                                  m.gradeLabel,
+                                  m.chapterTitle,
+                                  m.weekLabel,
+                                ]),
+                                ...matchedEditions.map((e) => e.shortName),
                               ]}
                             >
                               <div className="flex items-center gap-2 min-w-0">
                                 <span className="rounded bg-[var(--bg-surface-muted)] px-1.5 py-0.5 text-[11px] font-semibold text-[var(--ink-secondary)]">
-                                  {variant.bookPart} · {tierInfo.stars}
+                                  {tierInfo.stars} {tierInfo.label}
                                 </span>
                                 <span className="truncate font-medium">
                                   {lesson.title} · {variant.title}
@@ -651,7 +795,9 @@ export function TopBar({
                                     aria-label="已完成"
                                   />
                                 )}
-                                {lesson.gradeLabel}
+                                {selectedEdition === "all"
+                                  ? `${lesson.gradeLabel} · ${matchedEditions.length}套教材`
+                                  : `${meta.gradeLabel} · ${meta.weekLabel}`}
                               </span>
                             </CommandItem>
                           );

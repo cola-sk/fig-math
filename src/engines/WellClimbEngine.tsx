@@ -1,10 +1,41 @@
+import { Button } from "@ui-sdk/react/button";
+import { useEffect, useRef, useState } from "react";
 import { motion } from "motion/react";
 import type { WellClimbSceneState } from "../types/lesson";
 import { StageFrame } from "./StageFrame";
 
 export function WellClimbEngine({ scene }: { scene: WellClimbSceneState }) {
-  const wellLeft = 240;
-  const wellWidth = 130;
+  const [simHeight, setSimHeight] = useState(scene.currentHeight);
+  const [simPhase, setSimPhase] = useState<"idle" | "day" | "night" | "escaped">("idle");
+  const timersRef = useRef<number[]>([]);
+
+  const clearTimers = () => {
+    for (const id of timersRef.current) window.clearTimeout(id);
+    timersRef.current = [];
+  };
+
+  const hasRace = Boolean(scene.raceSecond);
+  const [simHeight2, setSimHeight2] = useState(
+    scene.raceSecond?.currentHeight ?? 0,
+  );
+
+  useEffect(() => {
+    clearTimers();
+    setSimHeight(scene.currentHeight);
+    setSimHeight2(scene.raceSecond?.currentHeight ?? 0);
+    setSimPhase("idle");
+    return clearTimers;
+  }, [
+    scene.currentHeight,
+    scene.raceSecond?.currentHeight,
+    scene.wellDepth,
+    scene.dayClimb,
+    scene.nightSlide,
+    scene.trails.length,
+  ]);
+
+  const wellLeft = 225;
+  const wellWidth = hasRace ? 156 : 130;
   const wellTop = 86;
   const wellBottom = 382;
   const wellHeightPx = wellBottom - wellTop;
@@ -12,11 +43,81 @@ export function WellClimbEngine({ scene }: { scene: WellClimbSceneState }) {
   const yForHeight = (h: number) =>
     wellBottom - (Math.min(scene.wellDepth, Math.max(0, h)) / scene.wellDepth) * wellHeightPx;
 
-  const snailY = yForHeight(scene.currentHeight);
+  const snailY = yForHeight(simHeight);
+  const snail2Y = yForHeight(simHeight2);
   const reserveTopY = yForHeight(scene.wellDepth - scene.dayClimb);
 
+  const playOneCycle = () => {
+    clearTimers();
+    const baseH = scene.currentHeight >= scene.wellDepth
+      ? Math.max(0, scene.wellDepth - scene.dayClimb)
+      : scene.currentHeight;
+    const peak = Math.min(scene.wellDepth, baseH + scene.dayClimb);
+    setSimHeight(peak);
+
+    let peak2 = simHeight2;
+    if (scene.raceSecond) {
+      const r2 = scene.raceSecond;
+      const baseH2 =
+        r2.currentHeight >= scene.wellDepth
+          ? Math.max(0, scene.wellDepth - r2.dayClimb)
+          : r2.currentHeight;
+      peak2 = Math.min(scene.wellDepth, baseH2 + r2.dayClimb);
+      setSimHeight2(peak2);
+    }
+
+    if (peak >= scene.wellDepth) {
+      setSimPhase("escaped");
+      return;
+    }
+    setSimPhase("day");
+    const id = window.setTimeout(() => {
+      setSimHeight(Math.max(0, peak - scene.nightSlide));
+      if (scene.raceSecond && peak2 < scene.wellDepth) {
+        setSimHeight2(Math.max(0, peak2 - scene.raceSecond.nightSlide));
+      }
+      setSimPhase("night");
+    }, 650);
+    timersRef.current.push(id);
+  };
+
+  const controls = (
+    <Button
+      type="button"
+      onClick={playOneCycle}
+      aria-label="演一天：白天向上爬、晚上向下滑"
+      className="inline-flex cursor-pointer items-center gap-1.5 rounded-full border border-[var(--accent-coral)] bg-[var(--accent-coral-soft)] px-3 py-1 text-xs font-bold text-[var(--accent-coral)] transition hover:brightness-95"
+    >
+      <span>
+        {scene.dayClimbLabel ??
+          `演一天：白天爬 +${scene.dayClimb}m / 晚上滑 −${scene.nightSlide}m`}
+      </span>
+    </Button>
+  );
+
+  const statusCaption =
+    simPhase === "escaped"
+      ? `☀️ 白天一口气爬到 ${scene.wellDepth} 米井口！爬出井外啦，晚上再也不会滑下去！`
+      : simPhase === "day"
+        ? `☀️ 白天向上爬到达 ${simHeight} 米（还没到井口，天黑要下滑了…）`
+        : simPhase === "night"
+          ? `🌙 晚上向下滑落，最终停在 ${simHeight} 米高度！`
+          : hasRace && scene.raceSecond
+            ? `红壳蜗牛在 ${scene.currentHeight} 米，${scene.raceSecond.name}在 ${scene.raceSecond.currentHeight} 米。点按钮看它们同井比一比！`
+            : `当前小蜗牛在 ${scene.currentHeight} 米处。点击上方按钮，亲眼看一次「白天爬、晚上滑」的过程！`;
+
   return (
-    <StageFrame ariaLabel="蜗牛爬井动态舞台">
+    <StageFrame
+      ariaLabel="蜗牛爬井动态舞台"
+      controls={controls}
+      statusCaption={statusCaption}
+      onReplay={() => {
+        clearTimers();
+        setSimHeight(scene.currentHeight);
+        setSimHeight2(scene.raceSecond?.currentHeight ?? 0);
+        setSimPhase("idle");
+      }}
+    >
       {scene.annotation && (
         <motion.g initial={{ opacity: 0 }} animate={{ opacity: 1 }}>
           <rect
@@ -195,14 +296,29 @@ export function WellClimbEngine({ scene }: { scene: WellClimbSceneState }) {
             >
               第{t.day}天
             </text>
+            {t.climbLabel && (
+              <text
+                x={tx + 4}
+                y={wellBottom + 34}
+                textAnchor="middle"
+                fontSize="9.5"
+                fontWeight="700"
+                fill="var(--ink-muted)"
+              >
+                {t.climbLabel}
+              </text>
+            )}
           </motion.g>
         );
       })}
 
-      {/* Cute Snail Actor */}
+      {/* Cute Snail Actor 1 */}
       <motion.g
         initial={false}
-        animate={{ x: wellLeft + wellWidth / 2, y: snailY }}
+        animate={{
+          x: wellLeft + (hasRace ? wellWidth * 0.3 : wellWidth / 2),
+          y: snailY,
+        }}
         transition={{ type: "spring", stiffness: 170, damping: 20 }}
         filter="url(#fig-soft-shadow)"
       >
@@ -228,7 +344,59 @@ export function WellClimbEngine({ scene }: { scene: WellClimbSceneState }) {
         <line x1="16" y1="-2" x2="21" y2="-10" stroke="var(--ink-primary)" strokeWidth="1.5" />
         <circle cx="15" cy="-11" r="2" fill="var(--ink-primary)" />
         <circle cx="21" cy="-10" r="2" fill="var(--ink-primary)" />
+        {hasRace && (
+          <text
+            x="0"
+            y="18"
+            textAnchor="middle"
+            fontSize="10"
+            fontWeight="800"
+            fill="var(--accent-coral)"
+          >
+            小红
+          </text>
+        )}
       </motion.g>
+
+      {/* Optional Second Snail Actor for Race Variant */}
+      {hasRace && scene.raceSecond && (
+        <motion.g
+          initial={false}
+          animate={{ x: wellLeft + wellWidth * 0.72, y: snail2Y }}
+          transition={{ type: "spring", stiffness: 170, damping: 20 }}
+          filter="url(#fig-soft-shadow)"
+        >
+          <circle
+            cx="-5"
+            cy="-12"
+            r="13"
+            fill="var(--accent-teal)"
+            stroke="var(--ink-primary)"
+            strokeWidth="2"
+          />
+          <circle cx="-5" cy="-12" r="6" fill="none" stroke="#fffdf9" strokeWidth="1.8" />
+          <path
+            d="M -18 -2 Q 4 -4 18 -2 Q 20 4 12 4 L -16 4 Z"
+            fill="#d9efe6"
+            stroke="var(--ink-primary)"
+            strokeWidth="1.8"
+          />
+          <line x1="12" y1="-3" x2="15" y2="-11" stroke="var(--ink-primary)" strokeWidth="1.5" />
+          <line x1="16" y1="-2" x2="21" y2="-10" stroke="var(--ink-primary)" strokeWidth="1.5" />
+          <circle cx="15" cy="-11" r="2" fill="var(--ink-primary)" />
+          <circle cx="21" cy="-10" r="2" fill="var(--ink-primary)" />
+          <text
+            x="0"
+            y="18"
+            textAnchor="middle"
+            fontSize="10"
+            fontWeight="800"
+            fill="var(--accent-teal)"
+          >
+            {scene.raceSecond.name}
+          </text>
+        </motion.g>
+      )}
     </StageFrame>
   );
 }

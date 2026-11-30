@@ -1,3 +1,5 @@
+import { Button } from "@ui-sdk/react/button";
+import { useEffect, useState } from "react";
 import { motion } from "motion/react";
 import type { CountDiagramSceneState } from "../types/lesson";
 import { StageFrame } from "./StageFrame";
@@ -8,7 +10,56 @@ export function CountDiagramEngine({
   scene: CountDiagramSceneState;
 }) {
   const n = scene.baseCount;
-  const span = scene.highlightSpan;
+  const [activeSpan, setActiveSpan] = useState(scene.highlightSpan);
+
+  useEffect(() => {
+    setActiveSpan(scene.highlightSpan);
+  }, [scene.mode, scene.baseCount, scene.highlightSpan, scene.triangleLayers]);
+
+  const span = activeSpan;
+  const unitNoun =
+    scene.mode === "segments"
+      ? "条线段"
+      : scene.mode === "angles"
+        ? "个角"
+        : "个三角形";
+  const partNoun =
+    scene.mode === "segments"
+      ? "小段"
+      : scene.mode === "angles"
+        ? "小角"
+        : "小块";
+
+  const renderSpanControls = () => (
+    <>
+      {Array.from({ length: n }).map((_, idx) => {
+        const k = idx + 1;
+        const isOn = span === k;
+        return (
+          <Button
+            key={`span-btn-${k}`}
+            type="button"
+            onClick={() => setActiveSpan(k)}
+            aria-label={`点亮由 ${k} 个基本${partNoun}拼成的图形`}
+            className={`inline-flex cursor-pointer items-center gap-1 rounded-full border px-3 py-1 text-xs font-bold transition ${
+              isOn
+                ? "border-[var(--accent-coral)] bg-[var(--accent-coral-soft)] text-[var(--accent-coral)]"
+                : "border-[var(--border-strong)] bg-[var(--bg-surface)] text-[var(--ink-primary)] hover:border-[var(--accent-coral)]"
+            }`}
+          >
+            <span>由 {k} 个{partNoun}拼成</span>
+          </Button>
+        );
+      })}
+    </>
+  );
+
+  const spanCaption =
+    span >= 1
+      ? scene.showCountSummary
+        ? `由 ${span} 个基本${partNoun}拼成的共有 ${n - span + 1} ${unitNoun}！按大小从小到大数，一个也不重不漏。`
+        : `现在高亮的是由 ${span} 个基本${partNoun}拼成的图形，快顺着图从左往右数一数有几个！`
+      : `别急着乱数！点上方按钮，先数 1 个基本${partNoun}的，再数 2 个拼成的、3 个拼成的……`;
 
   if (scene.mode === "segments") {
     const x0 = 110;
@@ -25,7 +76,12 @@ export function CountDiagramEngine({
     }
 
     return (
-      <StageFrame ariaLabel="有序数线段舞台">
+      <StageFrame
+        ariaLabel="有序数线段舞台"
+        controls={renderSpanControls()}
+        statusCaption={spanCaption}
+        onReplay={() => setActiveSpan(scene.highlightSpan)}
+      >
         {scene.annotation && (
           <motion.g initial={{ opacity: 0 }} animate={{ opacity: 1 }}>
             <rect
@@ -148,7 +204,12 @@ export function CountDiagramEngine({
     }
 
     return (
-      <StageFrame ariaLabel="有序数角舞台">
+      <StageFrame
+        ariaLabel="有序数角舞台"
+        controls={renderSpanControls()}
+        statusCaption={spanCaption}
+        onReplay={() => setActiveSpan(scene.highlightSpan)}
+      >
         {scene.annotation && (
           <motion.g initial={{ opacity: 0 }} animate={{ opacity: 1 }}>
             <rect
@@ -259,7 +320,12 @@ export function CountDiagramEngine({
     }
 
     return (
-      <StageFrame ariaLabel="有序数三角形舞台">
+      <StageFrame
+        ariaLabel="有序数三角形舞台"
+        controls={renderSpanControls()}
+        statusCaption={spanCaption}
+        onReplay={() => setActiveSpan(scene.highlightSpan)}
+      >
         {scene.annotation && (
           <motion.g initial={{ opacity: 0 }} animate={{ opacity: 1 }}>
             <rect

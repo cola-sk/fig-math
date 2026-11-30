@@ -8,35 +8,54 @@ declare global {
 }
 
 test.beforeEach(async ({ page }) => {
-  await page.goto("/#/g2-queue-overlap/example/1");
-  await expect(page.getByRole("heading", { level: 1 })).toContainText("排队问题");
+  await page.goto("/#/queue-overlap/example/1");
+  await expect(page.getByRole("heading", { level: 1 })).toContainText("排队与方阵问题");
 });
 
-test("agent 选择变式并更新题目", async ({ page }) => {
-  const result = await page.evaluate(() => window.__FIGMATH_AGENT__.act({
-    steps: [{ ref: "小例题大发现 · 小试牛刀 第 1 题", action: "press" }],
-  }));
-  expect(result.ok, result.error?.message).toBe(true);
-  await expect(page).toHaveURL(/#\/g2-queue-overlap\/q1\/1$/);
-  await expect(page.getByText(/军军在其中一支队伍中/)).toBeVisible();
+test("agent 切换教材与变式并更新题目", async ({ page }) => {
+  const edResult = await page.evaluate(() =>
+    window.__FIGMATH_AGENT__.act({
+      steps: [{ ref: "选择教材版本", action: "setValue", args: ["xueersi"] }],
+    }),
+  );
+  expect(edResult.ok, edResult.error?.message).toBe(true);
+  await expect.poll(() =>
+    page.evaluate(() => localStorage.getItem("figmath-selected-edition")),
+  ).toBe("xueersi");
+
+  const varResult = await page.evaluate(() =>
+    window.__FIGMATH_AGENT__.act({
+      steps: [{ ref: "切换例题与举一反三变式", action: "setValue", args: ["var-2"] }],
+    }),
+  );
+  expect(varResult.ok, varResult.error?.message).toBe(true);
+  await expect(page).toHaveURL(/#\/queue-overlap\/var-2\/1$/);
+  await expect(page.getByText(/前后左右都有人/)).toBeVisible();
 });
 
 test("agent 切换年级并保持选择", async ({ page }) => {
   const snapshot = await page.evaluate(() => window.__FIGMATH_AGENT__.snapshot());
-  const selector = snapshot.find((entry) => entry.component === "select" && entry.label === "选择年级");
-  const grade = selector?.items?.find((item) => item.label === "三年级");
+  const selector = snapshot.find(
+    (entry) => entry.component === "select" && entry.label === "选择年级",
+  );
+  const grade = selector?.items?.find((item) => item.label === "四年级");
   expect(selector?.actions).toContain("setValue");
   expect(grade).toBeDefined();
 
   const result = await page.evaluate(
-    ({ ref, value }) => window.__FIGMATH_AGENT__.act({ steps: [{ ref, action: "setValue", args: [value] }] }),
+    ({ ref, value }) =>
+      window.__FIGMATH_AGENT__.act({
+        steps: [{ ref, action: "setValue", args: [value] }],
+      }),
     { ref: selector!.ref, value: grade!.value },
   );
   expect(result.ok, result.error?.message).toBe(true);
-  await expect.poll(() => page.evaluate(() => localStorage.getItem("figmath-selected-grade"))).toBe("3");
-  await expect(page.getByRole("heading", { level: 1 })).not.toContainText("排队问题");
+  await expect
+    .poll(() => page.evaluate(() => localStorage.getItem("figmath-selected-grade")))
+    .toBe("4");
+  await expect(page.getByRole("heading", { level: 1 })).not.toContainText("排队与方阵问题");
   await page.reload();
-  await expect(page.getByText("三年级", { exact: true }).first()).toBeVisible();
+  await expect(page.getByText("四年级", { exact: true }).first()).toBeVisible();
 });
 
 test("真实键盘推进步骤，鼠标返回", async ({ page }) => {

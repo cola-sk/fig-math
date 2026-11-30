@@ -1,6 +1,12 @@
 export type GradeNumber = 1 | 2 | 3 | 4 | 5 | 6;
 export type GradeFilter = "all" | `${GradeNumber}`;
-export type EditionId = "doubanjiang" | "xueersi" | "gaosi" | "keben";
+export type EditionId =
+  | "doubanjiang"
+  | "xueersi"
+  | "gaosi"
+  | "juyifansan"
+  | "keben";
+export type EditionFilter = "all" | EditionId;
 export type DifficultyTier = "base" | "standard" | "challenge";
 export type TierFilter = "all" | DifficultyTier;
 export type BookSectionKind = "example" | "warmup" | "practice" | "challenge";
@@ -18,6 +24,7 @@ export interface EditionMapping {
   gradeLabel: string;
   chapterTitle: string;
   weekLabel: string;
+  order?: number;
 }
 
 export type EngineKind =
@@ -45,12 +52,30 @@ export interface ArraySwapUnit {
   state: "normal" | "lifted" | "highlighted" | "converted";
 }
 
+export interface ArraySwapMysteryStage {
+  kind: "cage" | "shed" | "dock";
+  /** Total unknown items (e.g. 8 heads / 9 vehicles / 7 boats) */
+  totalCount: number;
+  /** Total exposed/known parts (e.g. 22 legs / 22 wheels / 34 students) */
+  totalParts: number;
+  /** Legend for the smaller type (e.g. "鸡：1 头 2 脚") */
+  smallLegend: string;
+  /** Legend for the larger type (e.g. "兔：1 头 4 脚") */
+  largeLegend: string;
+  /** Small icon type for legend */
+  smallType: ArraySwapUnit["baseType"];
+  /** Large icon type for legend */
+  largeType: ArraySwapUnit["baseType"];
+}
+
 export interface ArraySwapSceneState {
   kind: "array-swap";
   unitTitle: string;
   partLabel: string; // e.g. "只脚" | "个轮" | "位乘客"
   units: ArraySwapUnit[];
   summaryBanner?: string;
+  /** Optional Step-1 mystery observation stage showing unknown `?` items and exact exposed total parts */
+  mysteryStage?: ArraySwapMysteryStage;
   diffPool?: {
     totalNeeded: number;
     remaining: number;
@@ -109,6 +134,12 @@ export interface SegmentBarSceneState {
     toRow: number;
     highlight?: boolean;
   };
+  diffGuides?: Array<{
+    label: string;
+    fromRow: number;
+    toRow: number;
+    highlight?: boolean;
+  }>;
   annotation?: string;
 }
 
@@ -118,6 +149,7 @@ export interface NumberLineSceneState {
   totalLength: number;
   hideLengthLabel?: boolean;
   hideCountSummary?: boolean;
+  annotation?: string;
   measurement?: {
     marks: number[];
     from: number;
@@ -168,14 +200,22 @@ export interface NumberLineSceneState {
     pieces: number;
     isSplit: boolean;
   };
+  /** Optional 2D river current indicator for boat-in-stream problems */
+  riverFlow?: {
+    direction: "right" | "left";
+    speedLabel: string;
+    modeLabel: string;
+  };
 }
 
 export interface GeometryGridSceneState {
   kind: "geometry-grid";
-  variant: "staircase" | "concave";
+  variant: "staircase" | "concave" | "concat";
   widthVal: number;
   heightVal: number;
   concaveDepth?: number;
+  /** Number of equal squares glued together in "concat" variant */
+  concatCount?: number;
   unit: string;
   /** Normalized 0..1 step progression for edge translation */
   shiftedHorizontal: boolean;
@@ -199,7 +239,18 @@ export interface WellClimbSceneState {
     peakH: number;
     endH: number;
     escaped?: boolean;
+    climbLabel?: string;
   }>;
+  /** Optional second racer for two-snail race variant */
+  raceSecond?: {
+    name: string;
+    dayClimb: number;
+    nightSlide: number;
+    currentHeight: number;
+    escaped?: boolean;
+  };
+  /** Custom button caption for variable-climb days */
+  dayClimbLabel?: string;
   reserveTopBand?: boolean;
   annotation?: string;
 }
@@ -208,6 +259,7 @@ export interface VennSetSceneState {
   kind: "venn-set";
   totalLabel: string;
   totalCount: number;
+  hideTotalCount?: boolean;
   leftLabel: string;
   leftTotal: number;
   rightLabel: string;
@@ -216,6 +268,18 @@ export interface VennSetSceneState {
   neitherCount: number;
   visibleValues?: Array<"overlap" | "neither" | "union" | "disjoint">;
   highlightZone: "all" | "overlap" | "disjoint" | "neither";
+  /** Optional third circle for 3-set inclusion-exclusion */
+  thirdSet?: {
+    label: string;
+    total: number;
+    abOnly: number;
+    acOnly: number;
+    bcOnly: number;
+    abc: number;
+    visibleTriple?: boolean;
+    visiblePairwise?: boolean;
+    visibleSingles?: boolean;
+  };
   annotation?: string;
 }
 
@@ -251,7 +315,18 @@ export interface MirrorClockSceneState {
 export interface ComboVisualSceneState {
   kind: "combo-visual";
   mode:
-    "pairing" | "permutation" | "handshake" | "money" | "make-ten" | "pattern";
+    | "pairing"
+    | "permutation"
+    | "handshake"
+    | "money"
+    | "make-ten"
+    | "pattern"
+    | "cycle"
+    | "gauss-stairs"
+    | "cow-pasture"
+    | "beaker-mix"
+    | "odd-even"
+    | "pigeonhole";
   patternCorners?: Array<number | null>;
   patternActiveIndex?: number;
   leftItems?: string[];
@@ -266,6 +341,84 @@ export interface ComboVisualSceneState {
     tone?: "coral" | "teal" | "blue" | "muted";
   }>;
   rows?: Array<{ label: string; badge: string; active?: boolean }>;
+  /** For cycle / periodic remainder visual */
+  cycleSpec?: {
+    pattern: Array<{
+      label: string;
+      color: "coral" | "amber" | "blue" | "teal";
+    }>;
+    totalCount: number;
+    showGrouping?: boolean;
+    highlightRemainder?: boolean;
+    hideResult?: boolean;
+    itemUnit?: string;
+    /** Optional dual-cycle alignment mode (e.g. red light every 3s & green light every 4s) */
+    dualCycle?: {
+      row1Label: string;
+      row2Label: string;
+      period1: number;
+      period2: number;
+      maxTick: number;
+      unit: string;
+      revealMatch?: boolean;
+    };
+  };
+  /** For Gauss arithmetic series pairing visual */
+  gaussSpec?: {
+    terms: number[];
+    showMirror?: boolean;
+    showPairSum?: boolean;
+    highlightMiddle?: boolean;
+    hideResult?: boolean;
+    unit?: string;
+  };
+  /** For cow-eating-grass pasture growth & split-team visual */
+  pastureSpec?: {
+    oldGrass: number;
+    dailyGrowth: number;
+    cowsTotal: number;
+    cowsForGrowth?: number;
+    days?: number;
+    phase: "observe" | "growth" | "split" | "solve";
+    hideAnswer?: boolean;
+    actorLabel?: string;
+    resourceLabel?: string;
+    timeUnit?: string;
+  };
+  /** For Grade 6 concentration / mixing beaker visual */
+  beakerSpec?: {
+    initialTotal: number;
+    initialSolute: number;
+    addedWater?: number;
+    addedSolute?: number;
+    secondTotal?: number;
+    secondSolute?: number;
+    soluteName: string;
+    solventName: string;
+    targetPercent?: number;
+    phase: "observe" | "invariant" | "change" | "solve";
+    hideAnswer?: boolean;
+  };
+  /** For Grade 1-2 odd/even lamp-switch / cup-flip / candy-pair visual */
+  oddEvenSpec?: {
+    scenario: "lamp" | "candies" | "cups";
+    /** Lamp pulls, candy count, or cup count */
+    count: number;
+    initialOn?: boolean;
+    showPairs?: boolean;
+    hideResult?: boolean;
+  };
+  /** For Grade 5-6 pigeonhole / worst-case principle visual */
+  pigeonholeSpec?: {
+    boxes: Array<{ label: string; color: "coral" | "teal" | "blue" | "amber" }>;
+    /** Target guarantee count in same box (e.g. 2 for pair, 3 for triple) */
+    targetSame: number;
+    /** Number of items currently placed */
+    placedCount: number;
+    phase: "observe" | "worst-case" | "guarantee";
+    itemName: string;
+    hideAnswer?: boolean;
+  };
   annotation?: string;
 }
 
@@ -295,6 +448,11 @@ export interface OverlapStorySceneState {
   labels: string[];
   sides?: number;
   perSide?: number;
+  barrelSpec?: {
+    fullWeight: number;
+    halfWeight: number;
+    unit?: string;
+  };
 }
 
 export interface BookVisualSceneState {
@@ -337,6 +495,13 @@ export interface EarlyBookSceneState {
     axis2Label: string;
     unit1: string;
     unit2: string;
+  };
+  squareMatrix?: {
+    kind: "expand-one" | "hollow";
+    side: number;
+    layers?: number;
+    splitMode?: "raw" | "four-sides" | "corner-overlap";
+    hideAdded?: boolean;
   };
   queueSegments?: {
     before: number;

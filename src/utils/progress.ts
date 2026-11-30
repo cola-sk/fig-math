@@ -1,4 +1,4 @@
-import type { EditionId, GradeFilter } from "../types/lesson";
+import type { EditionFilter, GradeFilter } from "../types/lesson";
 
 const PROGRESS_KEY = "figmath-progress-v1";
 const GRADE_KEY = "figmath-selected-grade";
@@ -79,9 +79,9 @@ export function loadSelectedGrade(): GradeFilter {
     ) {
       return val;
     }
-    return "2";
+    return "all";
   } catch {
-    return "2";
+    return "all";
   }
 }
 
@@ -93,24 +93,26 @@ export function saveSelectedGrade(grade: GradeFilter): void {
   }
 }
 
-export function loadSelectedEdition(): EditionId {
+export function loadSelectedEdition(): EditionFilter {
   try {
     const val = localStorage.getItem(EDITION_KEY);
     if (
+      val === "all" ||
       val === "doubanjiang" ||
       val === "xueersi" ||
       val === "gaosi" ||
+      val === "juyifansan" ||
       val === "keben"
     ) {
       return val;
     }
-    return "doubanjiang";
+    return "all";
   } catch {
-    return "doubanjiang";
+    return "all";
   }
 }
 
-export function saveSelectedEdition(edition: EditionId): void {
+export function saveSelectedEdition(edition: EditionFilter): void {
   try {
     localStorage.setItem(EDITION_KEY, edition);
   } catch {

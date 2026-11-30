@@ -1,3 +1,5 @@
+import { Button } from "@ui-sdk/react/button";
+import { useEffect, useState } from "react";
 import { motion } from "motion/react";
 import type { SegmentBarRow, SegmentBarSceneState } from "../types/lesson";
 import { StageFrame } from "./StageFrame";
@@ -60,6 +62,18 @@ function FlatPersonIcon({
 }
 
 export function SegmentBarEngine({ scene }: { scene: SegmentBarSceneState }) {
+  const [tryMoved, setTryMoved] = useState(0);
+
+  useEffect(() => {
+    setTryMoved(0);
+  }, [
+    scene.visualMode,
+    scene.dotVisual?.row1Count,
+    scene.dotVisual?.row2Count,
+    scene.dotVisual?.movedCount,
+    scene.dotVisual?.showSplitGuide,
+  ]);
+
   // Flat 2D storybook bus stop scene for Bus Ride lessons
   if (scene.visualMode === "bus" && scene.busVisual) {
     const { initial, getOff, getOn, phase } = scene.busVisual;
@@ -532,6 +546,7 @@ export function SegmentBarEngine({ scene }: { scene: SegmentBarSceneState }) {
   // Concrete countable token mode for young learners (6-8yo Grade 1-2)
   if (scene.visualMode === "dots" && scene.dotVisual) {
     const {
+      unitName,
       row1Label,
       row2Label,
       row1Count,
@@ -540,7 +555,10 @@ export function SegmentBarEngine({ scene }: { scene: SegmentBarSceneState }) {
       showSplitGuide,
     } = scene.dotVisual;
 
-    const maxCols = Math.max(row1Count, row2Count + movedCount, 12);
+    const effectiveMoved = movedCount > 0 ? movedCount : tryMoved;
+    const maxTryMove = Math.max(0, row1Count - row2Count);
+
+    const maxCols = Math.max(row1Count, row2Count + effectiveMoved, 12);
     const startX = 118;
     const availW = 590;
     const stepX = Math.min(34, availW / Math.max(1, maxCols));
@@ -548,12 +566,55 @@ export function SegmentBarEngine({ scene }: { scene: SegmentBarSceneState }) {
     const yRow1 = 158;
     const yRow2 = 278;
 
-    const keptRow1 = row1Count - movedCount;
+    const keptRow1 = row1Count - effectiveMoved;
+    const nowRow2 = row2Count + effectiveMoved;
     const baseOverlap = Math.min(row1Count, row2Count);
     const diffCount = Math.max(0, row1Count - row2Count);
+    const currentGap = keptRow1 - nowRow2;
+
+    const dotControls =
+      movedCount === 0 && maxTryMove > 0 ? (
+        <>
+          <Button
+            type="button"
+            disabled={tryMoved >= maxTryMove}
+            onClick={() => setTryMoved((m) => Math.min(maxTryMove, m + 1))}
+            aria-label="试着从第一行移 1 个到第二行"
+            className="inline-flex cursor-pointer items-center gap-1.5 rounded-full border border-[var(--accent-coral)] bg-[var(--accent-coral-soft)] px-3 py-1 text-xs font-bold text-[var(--accent-coral)] transition hover:brightness-95 disabled:cursor-not-allowed disabled:opacity-45"
+          >
+            <span>试着移 1 个下去（已移 {tryMoved} 个）</span>
+          </Button>
+          {tryMoved > 0 && (
+            <Button
+              type="button"
+              onClick={() => setTryMoved(0)}
+              aria-label="复位重新移一移"
+              className="inline-flex cursor-pointer items-center gap-1.5 rounded-full border border-[var(--border-strong)] bg-[var(--bg-surface)] px-3 py-1 text-xs font-bold text-[var(--ink-secondary)] transition hover:text-[var(--ink-primary)]"
+            >
+              <span>复位重来</span>
+            </Button>
+          )}
+        </>
+      ) : undefined;
+
+    const dotCaption =
+      movedCount > 0
+        ? `已经移动了 ${movedCount} ${unitName}：${row1Label}剩 ${keptRow1} 个，${row2Label}有 ${nowRow2} 个${keptRow1 === nowRow2 ? "，两排完全对齐一样多啦！" : "。"}`
+        : tryMoved === 0
+          ? `${row1Label}有 ${row1Count} 个，${row2Label}有 ${row2Count} 个。点上方按钮一颗一颗往下移，看看每移 1 个，两排相差会缩小几个！`
+          : currentGap === 0
+            ? `移了 ${tryMoved} 个下去：第一排减了 ${tryMoved}、第二排加了 ${tryMoved}，现在都是 ${keptRow1} 个，刚好一样多！`
+            : currentGap > 0
+              ? `移了 ${tryMoved} 个下去：第一排变 ${keptRow1}、第二排变 ${nowRow2}，两排还相差 ${currentGap} 个（每移 1 个，差距缩小 2 个！）`
+              : `移太多啦！第一排只剩 ${keptRow1}，第二排变成 ${nowRow2}，反而比第一排多出 ${Math.abs(currentGap)} 个！点「复位重来」试试少移几个。`;
 
     return (
-      <StageFrame ariaLabel="实物移多补少动态舞台">
+      <StageFrame
+        ariaLabel="实物移多补少动态舞台"
+        controls={dotControls}
+        statusCaption={dotCaption}
+        onReplay={() => setTryMoved(0)}
+      >
         {scene.annotation && (
           <motion.g
             initial={{ opacity: 0, y: -4 }}
@@ -690,10 +751,10 @@ export function SegmentBarEngine({ scene }: { scene: SegmentBarSceneState }) {
           );
         })}
 
-        {/* Row 1 tokens — the last `movedCount` literally fly down to Row 2! */}
+        {/* Row 1 tokens — the last `effectiveMoved` literally fly down to Row 2! */}
         {Array.from({ length: row1Count }).map((_, idx) => {
           const isExtra = idx >= baseOverlap;
-          const isMoving = movedCount > 0 && idx >= keptRow1;
+          const isMoving = effectiveMoved > 0 && idx >= keptRow1;
           const moveOrder = idx - keptRow1;
           const targetX = isMoving
             ? startX + (row2Count + moveOrder) * stepX
@@ -737,13 +798,13 @@ export function SegmentBarEngine({ scene }: { scene: SegmentBarSceneState }) {
         {/* Row count pills at right */}
         <g transform={`translate(118, ${yRow1 + 48})`}>
           <text fontSize="13" fontWeight="700" fill="var(--ink-secondary)">
-            第一行现在有 {keptRow1} 个
+            {row1Label}现在有 {keptRow1} 个
           </text>
         </g>
         <g transform={`translate(118, ${yRow2 + 48})`}>
           <text fontSize="13" fontWeight="700" fill="var(--accent-teal)">
-            第二行现在有 {row2Count + movedCount} 个
-            {keptRow1 === row2Count + movedCount ? "（两行一样多啦！）" : ""}
+            {row2Label}现在有 {nowRow2} 个
+            {keptRow1 === nowRow2 ? "（两行一样多啦！）" : ""}
           </text>
         </g>
       </StageFrame>
@@ -937,60 +998,83 @@ export function SegmentBarEngine({ scene }: { scene: SegmentBarSceneState }) {
         );
       })}
 
-      {/* Difference Alignment Guide */}
-      {scene.diffGuide && scene.rows.length >= 2 && (
-        <motion.g initial={{ opacity: 0 }} animate={{ opacity: 1 }}>
-          {(() => {
-            const rA = scene.rows[scene.diffGuide.fromRow];
-            const rB = scene.rows[scene.diffGuide.toRow];
-            const endA = barStartX + rA.visualTotalRatio * maxBarW;
-            const endB = barStartX + rB.visualTotalRatio * maxBarW;
-            const minX = Math.min(endA, endB);
-            const maxX = Math.max(endA, endB);
-            const yTop = startY + scene.diffGuide.fromRow * rowGap + barH + 10;
-            const yBot = startY + scene.diffGuide.toRow * rowGap - 10;
-            const yMid = (yTop + yBot) / 2;
+      {/* Difference Alignment Guides (single diffGuide or multi-pair diffGuides) */}
+      {(() => {
+        const guides = scene.diffGuides ?? (scene.diffGuide ? [scene.diffGuide] : []);
+        if (guides.length === 0 || scene.rows.length < 2) return null;
+        return (
+          <motion.g initial={{ opacity: 0 }} animate={{ opacity: 1 }}>
+            {guides.map((guide, gIdx) => {
+              const rA = scene.rows[guide.fromRow];
+              const rB = scene.rows[guide.toRow];
+              if (!rA || !rB) return null;
+              const endA = barStartX + Math.max(90, rA.visualTotalRatio * maxBarW);
+              const endB = barStartX + Math.max(90, rB.visualTotalRatio * maxBarW);
+              const minX = Math.min(endA, endB);
+              const maxX = Math.max(endA, endB);
+              const lowRow = Math.min(guide.fromRow, guide.toRow);
+              const highRow = Math.max(guide.fromRow, guide.toRow);
+              const yTop = startY + lowRow * rowGap + barH + 10;
+              const yBot = startY + highRow * rowGap - 10;
+              const yMid = (yTop + yBot) / 2;
+              const pillW = Math.max(84, guide.label.length * 13 + 18);
+              const midX = Math.min(
+                625 - pillW / 2,
+                Math.max(barStartX + pillW / 2, (minX + maxX) / 2),
+              );
 
-            return (
-              <g>
-                <line
-                  x1={minX}
-                  y1={startY}
-                  x2={minX}
-                  y2={startY + scene.rows.length * rowGap - 20}
-                  stroke="var(--accent-coral)"
-                  strokeWidth="1.5"
-                  strokeDasharray="4 4"
-                />
-                <path
-                  d={`M ${minX} ${yMid} L ${maxX} ${yMid}`}
-                  stroke="var(--accent-coral)"
-                  strokeWidth="2"
-                />
-                <rect
-                  x={(minX + maxX) / 2 - 42}
-                  y={yMid - 12}
-                  width="84"
-                  height="24"
-                  rx="6"
-                  fill="var(--bg-surface)"
-                  stroke="var(--accent-coral)"
-                />
-                <text
-                  x={(minX + maxX) / 2}
-                  y={yMid + 4}
-                  textAnchor="middle"
-                  fontSize="12"
-                  fontWeight="700"
-                  fill="var(--accent-coral)"
-                >
-                  {scene.diffGuide.label}
-                </text>
-              </g>
-            );
-          })()}
-        </motion.g>
-      )}
+              return (
+                <g key={`diff-guide-${gIdx}`}>
+                  {/* Drop dashed guides only between the two compared rows */}
+                  <line
+                    x1={minX}
+                    y1={startY + lowRow * rowGap + barH}
+                    x2={minX}
+                    y2={startY + highRow * rowGap}
+                    stroke="var(--accent-coral)"
+                    strokeWidth="1.5"
+                    strokeDasharray="4 4"
+                  />
+                  <line
+                    x1={maxX}
+                    y1={startY + lowRow * rowGap + barH}
+                    x2={maxX}
+                    y2={startY + highRow * rowGap}
+                    stroke="var(--accent-coral)"
+                    strokeWidth="1.3"
+                    strokeDasharray="4 4"
+                    opacity="0.65"
+                  />
+                  <path
+                    d={`M ${minX} ${yMid} L ${maxX} ${yMid}`}
+                    stroke="var(--accent-coral)"
+                    strokeWidth="2"
+                  />
+                  <rect
+                    x={midX - pillW / 2}
+                    y={yMid - 12}
+                    width={pillW}
+                    height="24"
+                    rx="6"
+                    fill="var(--bg-surface)"
+                    stroke="var(--accent-coral)"
+                  />
+                  <text
+                    x={midX}
+                    y={yMid + 4}
+                    textAnchor="middle"
+                    fontSize="12"
+                    fontWeight="700"
+                    fill="var(--accent-coral)"
+                  >
+                    {guide.label}
+                  </text>
+                </g>
+              );
+            })}
+          </motion.g>
+        );
+      })()}
 
       {/* Total Brace at the right */}
       {scene.totalBrace && (

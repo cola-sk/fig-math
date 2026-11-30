@@ -1,3 +1,5 @@
+import { Button } from "@ui-sdk/react/button";
+import { useEffect, useRef, useState } from "react";
 import { motion } from "motion/react";
 import type { NumberLineSceneState } from "../types/lesson";
 import { StageFrame } from "./StageFrame";
@@ -36,6 +38,46 @@ function TreeIcon({ status }: { status: "active" | "ghost" | "highlight" }) {
 }
 
 export function NumberLineEngine({ scene }: { scene: NumberLineSceneState }) {
+  const [scanInterval, setScanInterval] = useState(0);
+  const [motionStep, setMotionStep] = useState(1);
+  const timersRef = useRef<number[]>([]);
+
+  const clearTimers = () => {
+    for (const id of timersRef.current) window.clearTimeout(id);
+    timersRef.current = [];
+  };
+
+  useEffect(() => {
+    clearTimers();
+    setScanInterval(0);
+    setMotionStep(1);
+    return clearTimers;
+  }, [
+    scene.layout,
+    scene.totalLength,
+    scene.intervals,
+    scene.actors?.map((a) => `${a.id}:${a.posRatio}`).join(","),
+    scene.woodLog?.isSplit,
+    scene.riverFlow?.direction,
+  ]);
+
+  const startIntervalScan = () => {
+    if (!scene.intervals || scene.intervals <= 0) return;
+    clearTimers();
+    setScanInterval(1);
+    for (let i = 2; i <= scene.intervals; i++) {
+      const id = window.setTimeout(() => setScanInterval(i), (i - 1) * 200);
+      timersRef.current.push(id);
+    }
+  };
+
+  const replayActorMotion = () => {
+    clearTimers();
+    setMotionStep(0);
+    const id = window.setTimeout(() => setMotionStep(1), 220);
+    timersRef.current.push(id);
+  };
+
   if (scene.measurement) {
     const { marks, from, to, label, pencil } = scene.measurement;
     const start = Math.min(...marks);
@@ -248,14 +290,133 @@ export function NumberLineEngine({ scene }: { scene: NumberLineSceneState }) {
     );
   }
 
-  // Linear track (tree planting or meeting/chasing)
+  // Linear track (tree planting or meeting/chasing/boat-current)
   const x0 = 80;
   const x1 = 680;
   const trackW = x1 - x0;
   const trackY = 250;
 
+  const hasActors = Boolean(scene.actors && scene.actors.length > 0);
+  const hasIntervals = Boolean(scene.intervals && scene.intervals > 0);
+
+  const trackControls = hasActors ? (
+    <Button
+      type="button"
+      onClick={replayActorMotion}
+      aria-label="演示出发移动过程"
+      className="inline-flex cursor-pointer items-center gap-1.5 rounded-full border border-[var(--accent-coral)] bg-[var(--accent-coral-soft)] px-3 py-1 text-xs font-bold text-[var(--accent-coral)] transition hover:brightness-95"
+    >
+      <span>演一演出发移动</span>
+    </Button>
+  ) : hasIntervals ? (
+    <Button
+      type="button"
+      onClick={startIntervalScan}
+      aria-label="逐段数一数间隔"
+      className="inline-flex cursor-pointer items-center gap-1.5 rounded-full border border-[var(--accent-teal)] bg-[var(--accent-teal-soft)] px-3 py-1 text-xs font-bold text-[var(--accent-teal)] transition hover:brightness-95"
+    >
+      <span>逐段数一数间隔</span>
+    </Button>
+  ) : undefined;
+
+  const trackCaption = hasActors
+    ? scene.riverFlow
+      ? `${scene.riverFlow.modeLabel}（水流方向${scene.riverFlow.direction === "right" ? "向右 →" : "向左 ←"}，${scene.riverFlow.speedLabel}）。点上方按钮演示小船航行！`
+      : motionStep === 0
+        ? "回到出发起点，准备同时出发……"
+        : scene.highlightGap
+          ? `观察运动变化：${scene.highlightGap.label}。点击上方按钮可以反复看移动过程！`
+          : "观察两人的方向与速度箭头，点击上方按钮演示移动过程！"
+    : hasIntervals && scanInterval > 0
+      ? `正在一段一段数：已经数到第 ${scanInterval} 段间隔（共 ${scene.intervals} 段）！`
+      : undefined;
+
   return (
-    <StageFrame ariaLabel="数轴与行程轨道舞台">
+    <StageFrame
+      ariaLabel={scene.riverFlow ? "流水行船河流轨道舞台" : "数轴与行程轨道舞台"}
+      controls={trackControls}
+      statusCaption={trackCaption}
+      onReplay={() => {
+        clearTimers();
+        setScanInterval(0);
+        if (hasActors) replayActorMotion();
+      }}
+    >
+      {/* Optional Top Annotation Banner */}
+      {scene.annotation && !scene.riverFlow && (
+        <g transform="translate(80, 20)">
+          <rect
+            width="600"
+            height="36"
+            rx="12"
+            fill="var(--bg-surface)"
+            stroke="var(--border-strong)"
+          />
+          <text
+            x="300"
+            y="23"
+            textAnchor="middle"
+            fontSize="13.5"
+            fontWeight="700"
+            fill="var(--ink-primary)"
+          >
+            {scene.annotation}
+          </text>
+        </g>
+      )}
+
+      {/* Optional 2D River Current Banner for boat-current lessons */}
+      {scene.riverFlow && (
+        <g>
+          <rect
+            x="64"
+            y="224"
+            width="632"
+            height="54"
+            rx="16"
+            fill="var(--accent-blue-soft)"
+            stroke="var(--accent-blue)"
+            strokeOpacity="0.45"
+            strokeWidth="1.8"
+          />
+          <line
+            x1="86"
+            y1="252"
+            x2="674"
+            y2="252"
+            stroke="var(--accent-blue)"
+            strokeOpacity="0.5"
+            strokeWidth="2.4"
+            strokeDasharray="10 8"
+            className={
+              scene.riverFlow.direction === "right"
+                ? "fig-flow-dash"
+                : "fig-flow-dash-reverse"
+            }
+          />
+          <rect
+            x="170"
+            y="24"
+            width="420"
+            height="34"
+            rx="12"
+            fill="var(--bg-surface)"
+            stroke="var(--accent-blue)"
+            strokeWidth="1.4"
+          />
+          <text
+            x="380"
+            y="46"
+            textAnchor="middle"
+            fontSize="13.5"
+            fontWeight="700"
+            fill="var(--accent-blue)"
+          >
+            🌊 {scene.riverFlow.modeLabel} · {scene.riverFlow.speedLabel}（水流{scene.riverFlow.direction === "right" ? "向右 →" : "向左 ←"}）
+          </text>
+        </g>
+      )}
+
       {/* Warm wooden log that physically splits apart for sawing-wood lessons */}
       {scene.woodLog ? (
         <g>
@@ -323,25 +484,27 @@ export function NumberLineEngine({ scene }: { scene: NumberLineSceneState }) {
       )}
 
       {/* Interval Arcs */}
-      {scene.showIntervalArcs && scene.intervals && scene.intervals > 0 && (
+      {(scene.showIntervalArcs || scanInterval > 0) && scene.intervals && scene.intervals > 0 && (
         <g>
           {Array.from({ length: scene.intervals }).map((_, i) => {
+            if (!scene.showIntervalArcs && i >= scanInterval) return null;
             const segW = trackW / scene.intervals!;
             const sx = x0 + i * segW;
             const ex = sx + segW;
             const mx = (sx + ex) / 2;
+            const isScanned = scanInterval > 0 && i < scanInterval;
             return (
               <motion.g
                 key={`arc-${i}`}
-                initial={{ opacity: 0, pathLength: 0 }}
-                animate={{ opacity: 1, pathLength: 1 }}
-                transition={{ duration: 0.35, delay: i * 0.04 }}
+                initial={{ opacity: 0 }}
+                animate={{ opacity: 1 }}
+                transition={{ duration: 0.25, delay: i * 0.04 }}
               >
                 <path
                   d={`M ${sx} ${trackY - 6} Q ${mx} ${trackY - 52} ${ex} ${trackY - 6}`}
                   fill="none"
-                  stroke="var(--accent-coral)"
-                  strokeWidth="2"
+                  stroke={isScanned ? "var(--accent-teal)" : "var(--accent-coral)"}
+                  strokeWidth={isScanned ? 3 : 2}
                   strokeDasharray="4 3"
                 />
                 <text
@@ -350,7 +513,7 @@ export function NumberLineEngine({ scene }: { scene: NumberLineSceneState }) {
                   textAnchor="middle"
                   fontSize="11"
                   fontWeight="700"
-                  fill="var(--accent-coral)"
+                  fill={isScanned ? "var(--accent-teal)" : "var(--accent-coral)"}
                 >
                   第{i + 1}段
                 </text>
@@ -421,7 +584,7 @@ export function NumberLineEngine({ scene }: { scene: NumberLineSceneState }) {
                 x="0"
                 y="26"
                 textAnchor="middle"
-                fontSize="12"
+                fontSize={(scene.trees?.length ?? 0) >= 8 ? "10" : "12"}
                 fontWeight="700"
                 fill={
                   tree.status === "ghost"
@@ -533,9 +696,11 @@ export function NumberLineEngine({ scene }: { scene: NumberLineSceneState }) {
         );
       })}
 
-      {/* Moving Actors (for meeting / chasing) */}
+      {/* Moving Actors (for meeting / chasing / boat-current) */}
       {scene.actors?.map((actor) => {
-        const ax = x0 + actor.posRatio * trackW;
+        const startRatio = actor.direction === "right" ? 0 : 1;
+        const effectiveRatio = motionStep === 0 ? startRatio : actor.posRatio;
+        const ax = x0 + effectiveRatio * trackW;
         const fill =
           actor.color === "coral"
             ? "var(--accent-coral)"

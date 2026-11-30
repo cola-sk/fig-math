@@ -1,15 +1,93 @@
+import { Button } from "@ui-sdk/react/button";
 import { motion } from "motion/react";
+import { useEffect, useState } from "react";
 import type { OverlapStorySceneState } from "../types/lesson";
 import { StageFrame } from "./StageFrame";
 
 export function OverlapStoryEngine({ scene }: { scene: OverlapStorySceneState }) {
+  const [compareShifted, setCompareShifted] = useState(false);
+  const [oilPouredOut, setOilPouredOut] = useState(false);
+
+  useEffect(() => {
+    setCompareShifted(false);
+    setOilPouredOut(false);
+  }, [scene.phase, scene.visual, scene.barrelSpec?.fullWeight, scene.barrelSpec?.halfWeight]);
+
   const sides = scene.sides ?? 4;
   const startAngle = sides === 4 ? (-3 * Math.PI) / 4 : -Math.PI / 2;
   const points = Array.from({ length: sides }, (_, i) => {
     const angle = startAngle + (2 * Math.PI * i) / sides;
     return { x: 380 + 125 * Math.cos(angle), y: 225 + 125 * Math.sin(angle) };
   });
-  return <StageFrame ariaLabel="重叠问题图解舞台">
+
+  const isBarrels = scene.visual === "barrels";
+  const fullWeight = scene.barrelSpec?.fullWeight ?? 40;
+  const halfWeight = scene.barrelSpec?.halfWeight ?? 26;
+  const unit = scene.barrelSpec?.unit ?? "千克";
+  const halfOil = fullWeight - halfWeight;
+  const fullOil = halfOil * 2;
+  const emptyBarrel = halfWeight - halfOil;
+
+  const barrelControls = isBarrels ? (
+    <>
+      {scene.phase === 2 && (
+        <Button
+          aria-label="把上半桶油移下来比一比"
+          aria-pressed={compareShifted}
+          onClick={() => setCompareShifted((v) => !v)}
+          className={`inline-flex cursor-pointer items-center gap-1 rounded-lg border px-2.5 py-1 text-xs font-bold transition ${
+            compareShifted
+              ? "border-[var(--accent-coral)] bg-[var(--accent-coral)] text-white"
+              : "border-[var(--border-strong)] bg-[var(--bg-stage)] text-[var(--ink-primary)]"
+          }`}
+        >
+          {compareShifted ? "✓ 已移下来对齐比较" : "👇 把上半桶油移下来比一比"}
+        </Button>
+      )}
+      {scene.phase === 4 && (
+        <Button
+          aria-label="把下半桶油倒出来看空桶"
+          aria-pressed={oilPouredOut}
+          onClick={() => setOilPouredOut((v) => !v)}
+          className={`inline-flex cursor-pointer items-center gap-1 rounded-lg border px-2.5 py-1 text-xs font-bold transition ${
+            oilPouredOut
+              ? "border-[var(--accent-teal)] bg-[var(--accent-teal)] text-white"
+              : "border-[var(--border-strong)] bg-[var(--bg-stage)] text-[var(--ink-primary)]"
+          }`}
+        >
+          {oilPouredOut ? "✓ 已倒出半桶油" : "🫗 把下半桶油倒出来看空桶"}
+        </Button>
+      )}
+    </>
+  ) : undefined;
+
+  const barrelCaption = isBarrels
+    ? scene.phase === 0
+      ? "先看清：左右两只油桶完全一样大！左边装满油，右边只装到桶的一半高度。"
+      : scene.phase === 1
+        ? "把两幅图下面「一模一样」的空桶和下半桶油抵消掉，左边多出的正是上半桶油！"
+        : scene.phase === 2
+          ? compareShifted
+            ? `比一比！上下两段高度一样、桶身一样粗，所以上半桶（${halfOil}${unit}）和下半桶一样重！`
+            : `已经算出上半桶油重 ${halfOil}${unit}！点一点上方按钮，把上半桶移下来和下半桶对齐比一比。`
+          : scene.phase === 3
+            ? `上半桶和下半桶一样多，两半合起来就是整桶油的重量！`
+            : scene.phase === 4
+              ? oilPouredOut
+                ? `把 ${halfOil}${unit} 的半桶油倒出去，桶里剩下的就只剩空油桶啦！`
+                : `右边的「半桶油 + 空油桶」一共重 ${halfWeight}${unit}，试试把里面的油倒出来看看！`
+              : `验算完成：满桶油重 ${fullOil}${unit}，空油桶重 ${emptyBarrel}${unit}。`
+    : undefined;
+
+  return <StageFrame
+    ariaLabel="重叠问题图解舞台"
+    controls={isBarrels && (scene.phase === 2 || scene.phase === 4) ? barrelControls : undefined}
+    statusCaption={barrelCaption}
+    onReplay={isBarrels ? () => {
+      setCompareShifted(false);
+      setOilPouredOut(false);
+    } : undefined}
+  >
     <text x="380" y="43" textAnchor="middle" fontSize="18" fontWeight="700" fill="var(--ink-primary)">{scene.labels[0]}</text>
     {scene.visual === "sets" && <g>
       {scene.phase >= 2 && (
@@ -138,49 +216,93 @@ export function OverlapStoryEngine({ scene }: { scene: OverlapStorySceneState })
     })()}
     {scene.visual === "barrels" && <g>
       {/* Alignment guides showing both buckets have the exact same empty container */}
-      <line x1="165" y1="108" x2="595" y2="108" stroke="var(--border-strong)" strokeWidth="1.5" strokeDasharray="5 4" />
-      <line x1="165" y1="316" x2="595" y2="316" stroke="var(--border-strong)" strokeWidth="1.5" strokeDasharray="5 4" />
+      <line x1="145" y1="108" x2="615" y2="108" stroke="var(--border-strong)" strokeWidth="1.5" strokeDasharray="5 4" />
+      <line x1="145" y1="316" x2="615" y2="316" stroke="var(--border-strong)" strokeWidth="1.5" strokeDasharray="5 4" />
+
+      {/* Half-height guide line across both buckets */}
+      <line x1="145" y1="216" x2="615" y2="216" stroke="var(--accent-teal)" strokeWidth="1.5" strokeDasharray="4 4" strokeOpacity={scene.phase >= 1 ? 0.8 : 0.35} />
 
       {[0, 1].map((i) => {
-        const bx = 185 + i * 260;
+        const bx = i === 0 ? 160 : 470;
         const isFull = i === 0;
         const oilTop = isFull ? 122 : 216;
         const oilHeight = 310 - oilTop;
-        const bucketStroke = scene.phase === 2 ? "var(--accent-coral)" : "var(--ink-secondary)";
+        const fadeLeft = scene.phase === 4 && isFull;
+        const highlightBucket = scene.phase === 4 && !isFull;
+        const bucketStroke = highlightBucket ? "var(--accent-coral)" : "var(--ink-secondary)";
 
         return (
-          <g key={i} transform={`translate(${bx}, 0)`}>
-            {/* Bucket outer body (metallic/amber container) */}
+          <g key={i} transform={`translate(${bx}, 0)`} opacity={fadeLeft ? 0.32 : 1}>
+            {/* Bucket outer body */}
             <rect
               x="0" y="108" width="130" height="208" rx="14"
               fill="var(--bg-surface)"
               stroke={bucketStroke}
-              strokeWidth={scene.phase === 2 ? "4.5" : "3.5"}
+              strokeWidth={highlightBucket ? "4.5" : "3.5"}
             />
-            {/* Top rim ellipse & side handles to look like a real oil drum */}
+            {/* Top rim ellipse & side handles */}
             <ellipse
               cx="65" cy="108" rx="65" ry="12"
               fill="var(--bg-surface-muted)"
               stroke={bucketStroke}
-              strokeWidth={scene.phase === 2 ? "4" : "3"}
+              strokeWidth={highlightBucket ? "4" : "3"}
             />
             <rect x="-10" y="148" width="10" height="32" rx="4" fill="var(--bg-surface-muted)" stroke={bucketStroke} strokeWidth="2.5" />
             <rect x="130" y="148" width="10" height="32" rx="4" fill="var(--bg-surface-muted)" stroke={bucketStroke} strokeWidth="2.5" />
 
-            {/* Golden/Amber cooking oil inside */}
-            <motion.rect
-              x="7" y={oilTop} width="116" height={oilHeight} rx="10"
-              fill="var(--accent-amber)" fillOpacity=".65"
-              initial={{ opacity: 0.3 }} animate={{ opacity: 1 }}
-            />
-            {/* Oil surface ellipse */}
-            <ellipse
-              cx="65" cy={oilTop} rx="58" ry="8"
-              fill="var(--accent-amber)" fillOpacity=".85"
-              stroke="var(--accent-coral)" strokeWidth="1.5" strokeOpacity=".45"
-            />
+            {/* Lower half oil inside bucket (animated pour-out on right bucket in phase 4) */}
+            {isFull ? (
+              <g>
+                <motion.rect
+                  x="7" y={oilTop} width="116" height={oilHeight} rx="10"
+                  fill="var(--accent-amber)" fillOpacity=".62"
+                  initial={{ opacity: 0.3 }} animate={{ opacity: 1 }}
+                />
+                <ellipse
+                  cx="65" cy={oilTop} rx="58" ry="8"
+                  fill="var(--accent-amber)" fillOpacity=".85"
+                  stroke="var(--accent-coral)" strokeWidth="1.5" strokeOpacity=".45"
+                />
+              </g>
+            ) : (
+              <g>
+                {scene.phase === 4 && (
+                  <text x="65" y="272" textAnchor="middle" fontSize="13.5" fontWeight="800" fill="var(--accent-coral)">
+                    {oilPouredOut ? "空油桶 = ? 千克" : "空油桶 + 油"}
+                  </text>
+                )}
+                <motion.g
+                  initial={false}
+                  animate={{
+                    y: scene.phase === 4 && oilPouredOut ? -126 : 0,
+                    opacity: scene.phase === 4 && oilPouredOut ? 0.72 : 1,
+                  }}
+                  transition={{ type: "spring", stiffness: 170, damping: 20 }}
+                >
+                  <rect
+                    x="7" y="216" width="116" height="94" rx="10"
+                    fill="var(--accent-amber)" fillOpacity=".72"
+                    stroke={scene.phase === 4 ? "var(--accent-coral)" : "none"}
+                    strokeWidth={scene.phase === 4 ? "2" : "0"}
+                    strokeDasharray={scene.phase === 4 && oilPouredOut ? "5 3" : undefined}
+                  />
+                  <ellipse
+                    cx="65" cy="216" rx="58" ry="8"
+                    fill="var(--accent-amber)" fillOpacity=".88"
+                    stroke="var(--accent-coral)" strokeWidth="1.5" strokeOpacity=".45"
+                  />
+                  <text x="65" y="268" textAnchor="middle" fontSize="13.5" fontWeight="800" fill="var(--ink-primary)">
+                    {scene.phase <= 1
+                      ? "下半桶油"
+                      : scene.phase === 2
+                        ? "下半桶油 = ?"
+                        : `半桶油 ${halfOil}${unit}`}
+                  </text>
+                </motion.g>
+              </g>
+            )}
 
-            {/* Half-way divider on full bucket & highlight for extra half-bucket of oil */}
+            {/* Upper half highlight on full bucket */}
             {isFull && scene.phase >= 1 && (
               <motion.g initial={{ opacity: 0 }} animate={{ opacity: 1 }}>
                 <rect
@@ -188,40 +310,131 @@ export function OverlapStoryEngine({ scene }: { scene: OverlapStorySceneState })
                   fill="var(--accent-coral)" fillOpacity=".26"
                   stroke="var(--accent-coral)" strokeWidth="2.5" strokeDasharray="5 4"
                 />
-                <text x="65" y="168" textAnchor="middle" fontSize="14" fontWeight="800" fill="var(--ink-primary)">
-                  {scene.phase === 1 ? "多出的半桶油 ?" : "半桶油 14kg"}
+                <text x="65" y="166" textAnchor="middle" fontSize="13.5" fontWeight="800" fill="var(--ink-primary)">
+                  {scene.phase === 1
+                    ? "上半桶油 = ?"
+                    : `上半桶 ${halfOil}${unit}`}
                 </text>
+                {scene.phase === 1 && (
+                  <text x="65" y="186" textAnchor="middle" fontSize="11.5" fontWeight="700" fill="var(--accent-coral)">
+                    (多出来的部分)
+                  </text>
+                )}
               </motion.g>
             )}
 
-            {/* Label inside lower half */}
-            <text x="65" y="274" textAnchor="middle" fontSize="14" fontWeight="700" fill="var(--ink-primary)">
-              {scene.phase >= 2 ? "半桶油 14kg" : isFull ? "装满油" : "半桶油"}
-            </text>
+            {/* Lower half label inside full bucket */}
+            {isFull && (
+              <text x="65" y="268" textAnchor="middle" fontSize="13.5" fontWeight="800" fill="var(--ink-primary)">
+                {scene.phase === 0
+                  ? "装满油（上+下）"
+                  : scene.phase === 1
+                    ? "下半桶油"
+                    : scene.phase === 2
+                      ? "下半桶油 = ?"
+                      : `半桶油 ${halfOil}${unit}`}
+              </text>
+            )}
+
+            {/* Identical bottom half cancellation highlight in phase 1 */}
+            {scene.phase === 1 && (
+              <rect
+                x="-4" y="214" width="138" height="104" rx="12"
+                fill="none" stroke="var(--accent-teal)" strokeWidth="2.5" strokeDasharray="6 4"
+              />
+            )}
 
             {/* Total weight tag below each bucket */}
-            <text x="65" y="344" textAnchor="middle" fontSize="17" fontWeight="800" fill="var(--ink-primary)">
+            <text x="65" y="344" textAnchor="middle" fontSize="16" fontWeight="800" fill="var(--ink-primary)">
               {scene.labels[i + 1]}
             </text>
           </g>
         );
       })}
 
-      {/* Center badge emphasizing same empty bucket */}
-      <rect x="330" y="196" width="100" height="32" rx="16" fill="var(--bg-stage)" stroke={scene.phase === 2 ? "var(--accent-coral)" : "var(--border-strong)"} strokeWidth="2" />
-      <text x="380" y="217" textAnchor="middle" fontSize="13" fontWeight="800" fill={scene.phase === 2 ? "var(--accent-coral)" : "var(--ink-secondary)"}>
+      {/* Center badge emphasizing same empty bucket (positioned at y=148..180 so never overlaps shifted block) */}
+      <rect x="330" y="148" width="100" height="32" rx="16" fill="var(--bg-stage)" stroke={scene.phase === 4 ? "var(--accent-coral)" : "var(--border-strong)"} strokeWidth="2" />
+      <text x="380" y="169" textAnchor="middle" fontSize="12.5" fontWeight="800" fill={scene.phase === 4 ? "var(--accent-coral)" : "var(--ink-secondary)"}>
         同一个油桶
       </text>
 
-      {scene.phase >= 1 && (
-        <text x="380" y="392" textAnchor="middle" fontSize="16" fontWeight="800" fill="var(--accent-coral)">
-          {scene.phase === 1
-            ? "油桶一样重！相差的 40 - 26 正好是上半桶油"
-            : scene.phase === 2
-              ? "满桶油 = 14×2 = 28千克；半桶油 14千克 + 空桶 = 26千克"
-              : "装满油时油重 28千克 · 空油桶重 12千克"}
-        </text>
+      {/* Phase 1: Cancellation pill */}
+      {scene.phase === 1 && (
+        <g>
+          <rect x="314" y="248" width="132" height="32" rx="12" fill="var(--accent-teal-soft)" stroke="var(--accent-teal)" strokeWidth="2" />
+          <text x="380" y="269" textAnchor="middle" fontSize="12.5" fontWeight="800" fill="var(--accent-teal)">
+            下半部分抵消！
+          </text>
+        </g>
       )}
+
+      {/* Phase 2: Interactive shifted clone of upper half oil for direct side-by-side comparison */}
+      {scene.phase === 2 && (
+        <g>
+          <motion.g
+            initial={false}
+            animate={{
+              x: compareShifted ? 148 : 0,
+              y: compareShifted ? 94 : 0,
+              opacity: compareShifted ? 1 : 0,
+            }}
+            transition={{ type: "spring", stiffness: 170, damping: 20 }}
+          >
+            <rect
+              x="167" y="122" width="116" height="94" rx="8"
+              fill="var(--accent-coral)" fillOpacity=".28"
+              stroke="var(--accent-coral)" strokeWidth="2.5"
+            />
+            <text x="225" y="166" textAnchor="middle" fontSize="13.5" fontWeight="800" fill="var(--accent-coral)">
+              上半桶 {halfOil}{unit}
+            </text>
+            <text x="225" y="186" textAnchor="middle" fontSize="11.5" fontWeight="700" fill="var(--ink-primary)">
+              高度一样 · 粗细一样
+            </text>
+          </motion.g>
+        </g>
+      )}
+
+      {/* Phase 3: Full oil summation hint */}
+      {scene.phase === 3 && (
+        <g>
+          <rect x="308" y="242" width="144" height="44" rx="12" fill="var(--accent-coral-soft)" stroke="var(--accent-coral)" strokeWidth="2" />
+          <text x="380" y="261" textAnchor="middle" fontSize="12" fontWeight="700" fill="var(--ink-secondary)">
+            整桶油 = 两半相加
+          </text>
+          <text x="380" y="279" textAnchor="middle" fontSize="14" fontWeight="800" fill="var(--accent-coral)">
+            {halfOil} + {halfOil} = ? {unit}
+          </text>
+        </g>
+      )}
+
+      {/* Phase 5: Final reveal badges */}
+      {scene.phase === 5 && (
+        <g>
+          <rect x="306" y="236" width="148" height="58" rx="14" fill="var(--accent-teal-soft)" stroke="var(--accent-teal)" strokeWidth="2" />
+          <text x="380" y="259" textAnchor="middle" fontSize="13.5" fontWeight="800" fill="var(--accent-teal)">
+            满桶油 = {fullOil}{unit}
+          </text>
+          <text x="380" y="281" textAnchor="middle" fontSize="13.5" fontWeight="800" fill="var(--accent-coral)">
+            空油桶 = {emptyBarrel}{unit}
+          </text>
+        </g>
+      )}
+
+      {/* Bottom narrative strip inside safe area */}
+      <text x="380" y="388" textAnchor="middle" fontSize="14.5" fontWeight="800" fill={scene.phase === 5 ? "var(--accent-teal)" : "var(--accent-coral)"}>
+        {scene.phase === 0
+          ? "左桶：空桶 + 上半桶油 + 下半桶油 ｜ 右桶：空桶 + 下半桶油"
+          : scene.phase === 1
+            ? `相差的 ${fullWeight} − ${halfWeight} 正好是左桶多出的上半桶油`
+            : scene.phase === 2
+              ? `上半桶油重 ${halfOil}${unit}，那同样高的下半桶油有多重？`
+              : scene.phase === 3
+                ? `上下两半油一样重，合起来装满油时油重多少${unit}？`
+                : scene.phase === 4
+                  ? `半桶总重 ${halfWeight}${unit} 倒掉 ${halfOil}${unit} 的油，空桶重多少？`
+                  : `验算：满桶 ${emptyBarrel}+${fullOil}=${fullWeight}${unit} ｜ 半桶 ${emptyBarrel}+${halfOil}=${halfWeight}${unit}`}
+      </text>
     </g>}
     {scene.visual === "polygon" && (() => {
       const cx = 380;

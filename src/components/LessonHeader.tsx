@@ -5,10 +5,18 @@ import {
   SegmentedControlItem,
 } from "@ui-sdk/react/segmented-control";
 import { BookOpen, Check, Sparkles, Volume2 } from "lucide-react";
-import { TIER_BADGE_MAP, getLessonMetaForEdition } from "../data/lessons";
+import {
+  EDITION_CATALOG,
+  GRADE_CATALOG,
+  TIER_BADGE_MAP,
+  getEditionFilterMeta,
+  getLessonMetaForEdition,
+  getMatchingEditionsForLesson,
+} from "../data/lessons";
 import type {
   BookSectionKind,
-  EditionId,
+  EditionFilter,
+  GradeFilter,
   MathLesson,
   TierFilter,
 } from "../types/lesson";
@@ -16,7 +24,8 @@ import { isSpeechSupported, speakChinese } from "../utils/speech";
 
 interface LessonHeaderProps {
   lesson: MathLesson;
-  selectedEdition: EditionId;
+  selectedGrade: GradeFilter;
+  selectedEdition: EditionFilter;
   activeVariantId: string;
   selectedTier: TierFilter;
   problemStatement: string;
@@ -62,6 +71,7 @@ const BOOK_SECTION_META: Record<
 
 export function LessonHeader({
   lesson,
+  selectedGrade,
   selectedEdition,
   activeVariantId,
   selectedTier,
@@ -69,8 +79,26 @@ export function LessonHeader({
   completedVariants,
   onSelectVariant,
 }: LessonHeaderProps) {
-  const editionMeta = getLessonMetaForEdition(lesson, selectedEdition);
-  const isYoungLearner = editionMeta.grade <= 2;
+  const editionMeta = getLessonMetaForEdition(
+    lesson,
+    selectedEdition,
+    selectedGrade,
+  );
+  const editionInfo = getEditionFilterMeta(selectedEdition);
+  const matchedEditions = getMatchingEditionsForLesson(lesson, selectedGrade);
+  const displayGradeLabel =
+    selectedGrade !== "all"
+      ? (GRADE_CATALOG.find((g) => g.value === selectedGrade)?.label ??
+        editionMeta.gradeLabel)
+      : editionMeta.gradeLabel;
+  const isYoungLearner =
+    (selectedGrade !== "all" ? Number(selectedGrade) : editionMeta.grade) <= 2;
+  const coverageSummary =
+    matchedEditions.length >= EDITION_CATALOG.length
+      ? "五大教材全收录"
+      : matchedEditions.length > 0
+        ? `收录：${matchedEditions.map((e) => e.shortName).join(" · ")}`
+        : "跨教材典型母题";
 
   const visibleVariants =
     selectedTier === "all"
@@ -119,8 +147,15 @@ export function LessonHeader({
         <div className="space-y-1">
           <div className="flex flex-wrap items-center gap-2 text-xs font-semibold">
             <span className="rounded-md bg-[#1e1e1e] px-2 py-0.5 text-[#f7f4ee]">
-              {editionMeta.gradeLabel} · {editionMeta.weekLabel}
+              {selectedEdition === "all"
+                ? `${displayGradeLabel} · 全部教材`
+                : `${editionMeta.gradeLabel} · ${editionInfo.shortName} · ${editionMeta.weekLabel}`}
             </span>
+            {selectedEdition === "all" && (
+              <span className="rounded-full border border-[var(--border-subtle)] bg-[var(--bg-surface)] px-2 py-0.5 text-[11px] font-semibold text-[var(--ink-secondary)]">
+                {coverageSummary}
+              </span>
+            )}
             <span
               className={`rounded-full border px-2 py-0.5 text-[11px] font-bold ${
                 TONE_PILL_STYLE[tierMeta.tone]

@@ -4,6 +4,7 @@ import { motion } from "motion/react";
 import type { EarlyBookSceneState } from "../../types/lesson";
 import { StageFrame } from "../StageFrame";
 import { QueueGridStage } from "./QueueGridStage";
+import { SquareMatrixStage } from "./SquareMatrixStage";
 
 export function PersonAvatar({
   x,
@@ -81,6 +82,9 @@ export function PersonAvatar({
 }
 
 export function QueueActionStage({ scene }: { scene: EarlyBookSceneState }) {
+  if (scene.squareMatrix) {
+    return <SquareMatrixStage scene={scene} matrix={scene.squareMatrix} />;
+  }
   if (scene.queueGrid) {
     return <QueueGridStage scene={scene} grid={scene.queueGrid} />;
   }
