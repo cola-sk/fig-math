@@ -498,5 +498,289 @@ export const oddEvenLesson: MathLesson = {
         };
       },
     },
+    {
+      id: "ferry-odd-even",
+      modeLabel: "经典变式 · 多过程 · 渡河往返奇偶判断",
+      bookPart: "A版",
+      tier: "standard",
+      title: "小船从南岸出发来回渡河 11 次：最后停在南岸还是北岸？",
+      subtitle: "把拉台灯开关的奇偶本领搬到过河上！第 1、3、5 次（单数次）在彼岸，第 2、4、6 次（双数次）回原地！",
+      defaultParams: {},
+      paramDefs: [],
+      build: () => ({
+        problemStatement:
+          "一只渡船最初停在河的南岸，船夫把乘客一次次从南岸摆渡到北岸、再从北岸摆渡回南岸。如果一共渡河 11 次，最后小船停在南岸还是北岸？",
+        formulas: [
+          { id: "f1", latex: "\\text{第 }1, 3, 5,\\dots\\text{（单数次）}\\implies \\text{北岸（对岸）}", comment: "每渡单数次就离开出发岸到达对岸" },
+          { id: "f2", latex: "\\text{第 }2, 4, 6,\\dots\\text{（双数次）}\\implies \\text{南岸（原岸）}", comment: "每渡双数次正好一去一回回到原岸" },
+          { id: "f3", latex: "11\\text{ 是单数} \\implies \\text{最后停在北岸}", comment: "不用死数 11 次，看奇偶性一秒判断！" },
+        ],
+        steps: [
+          {
+            step: 1,
+            tag: "审题画图",
+            title: "小船从南岸出发，一共来回渡河 11 次，最后停在哪一岸？",
+            narration:
+              "这次从拉台灯开关变成了小船过河！小船起初停在南岸：第 1 次划到北岸，第 2 次划回南岸，第 3 次又划到北岸……一共渡河 11 次，不掰手指头也能一眼判断它在哪一岸吗？",
+            activeFormulaIndices: [],
+            liveStats: [
+              { label: "出发岸 / 次数", value: "南岸 / 11 次" },
+              { label: "最终停靠", value: "?", tone: "coral" },
+            ],
+            sceneState: {
+              kind: "combo-visual",
+              mode: "permutation",
+              annotation: "原始条件：小船从南岸出发，来回渡河 11 次，最后停在哪一岸？",
+              cards: [
+                { id: "s0", text: "起点：南岸", tone: "teal" },
+                { id: "s1", text: "渡 11 次 → ?", tone: "coral" },
+              ],
+            },
+          },
+          {
+            step: 2,
+            tag: "试前 4 次找规律",
+            title: "先试前 4 次：1次北、2次南、3次北、4次南，双数次全在哪？",
+            narration:
+              "像拉台灯一样列出前 4 次：第 1 次到北岸，第 2 次回南岸，第 3 次到北岸，第 4 次又回南岸！看一看：第 2、4、6、8、10 次（双数次）渡完后，小船全停在哪一岸？",
+            activeFormulaIndices: [0, 1],
+            liveStats: [
+              { label: "前 4 次位置", value: "北、南、北、南", tone: "teal" },
+              { label: "第 10 次位置", value: "?", tone: "coral" },
+            ],
+            checkpoint: {
+              question: "小船从南岸出发，渡完第 10 次（双数次）后，停在哪一岸？",
+              options: ["南岸（出发岸）", "北岸（对岸）", "河正中间"],
+              correctIndex: 0,
+              feedbackCorrect: "太棒了！每 2 次正好一去一回，10 是双数（5 个来回），一定回到出发的南岸！",
+              feedbackWrong: "2 次回南岸、4 次回南岸……10 是双数，正好 5 个完整来回，回到哪里？",
+            },
+            sceneState: {
+              kind: "combo-visual",
+              mode: "permutation",
+              annotation: "单数次（1,3,5…）到北岸；双数次（2,4,6…）回南岸！",
+              rows: [
+                { label: "第 1 次 → 北岸，第 3 次 → 北岸（单数次）", badge: "在对岸", active: true },
+                { label: "第 2 次 → 南岸，第 4 次 → 南岸（双数次）", badge: "回原岸", active: true },
+              ],
+            },
+          },
+          {
+            step: 3,
+            tag: "终局追问",
+            title: "11 是单数还是双数？渡完第 11 次小船停在哪一岸？",
+            narration:
+              "第 10 次正好回到南岸，第 11 次再划过河去——而且 11 本身是单数！最后小船停在哪一岸？",
+            activeFormulaIndices: [0, 1],
+            liveStats: [
+              { label: "11 的奇偶性", value: "单数（奇数）", tone: "teal" },
+              { label: "最终停靠", value: "?", tone: "coral" },
+            ],
+            checkpoint: {
+              question: "从南岸出发渡河 11 次后，小船最后停在哪一岸？",
+              options: ["南岸", "北岸"],
+              correctIndex: 1,
+              feedbackCorrect: "全对！11 是单数，所以小船最后稳稳停在北岸！",
+              feedbackWrong: "10 次回到南岸，第 11 次从南岸划过去就到了北岸！",
+            },
+            sceneState: {
+              kind: "combo-visual",
+              mode: "permutation",
+              annotation: "第 10 次回南岸 → 第 11 次（单数）停在 ?",
+              cards: [
+                { id: "c10", text: "第 10 次：南岸", tone: "teal" },
+                { id: "c11", text: "第 11 次：?", tone: "coral" },
+              ],
+            },
+          },
+          {
+            step: 4,
+            tag: "周期互验",
+            title: "用周期余数也能验算：11 ÷ 2 = 5 个来回……余 1 次！",
+            narration:
+              "5 个完整来回让船回到南岸，余下的 1 次把它送到了北岸！拉开关、渡河、跳格往返，背后全都是同一个奇偶交替模型！",
+            activeFormulaIndices: [0, 1, 2],
+            liveStats: [
+              { label: "11 ÷ 2", value: "5 来回余 1", tone: "teal" },
+              { label: "最终位置", value: "北岸 ✓", tone: "coral" },
+            ],
+            sceneState: {
+              kind: "combo-visual",
+              mode: "permutation",
+              annotation: "5 个来回回到南岸 + 余 1 次到达北岸 ✓",
+              rows: [
+                { label: "11 = 2 × 5 + 1（单数次）", badge: "停在北岸 ✓", active: true },
+              ],
+            },
+          },
+          {
+            step: 5,
+            tag: "总结口诀",
+            title: "揭晓答案：最后小船停在北岸！",
+            narration:
+              "不管题目问渡河 11 次还是 99 次，只要看次数的单双就能一秒破案！",
+            tipTitle: "往返交替奇偶口诀",
+            tipBody: "两点来回反复走，偶数次必回原地，奇数次必在对面！",
+            activeFormulaIndices: [0, 1, 2],
+            liveStats: [
+              { label: "单数次", value: "北岸（对岸）", tone: "coral" },
+              { label: "双数次", value: "南岸（原岸）", tone: "teal" },
+            ],
+            sceneState: {
+              kind: "combo-visual",
+              mode: "permutation",
+              annotation: "11 次（单数）→ 停在北岸 ✓",
+              rows: [
+                { label: "南岸出发 → 渡河 11 次", badge: "停在北岸 ✓", active: true },
+              ],
+            },
+          },
+        ],
+      }),
+    },
+    {
+      id: "sum-diff-same-parity",
+      modeLabel: "拓展拔高 · 藏条件 · 和差同奇偶不可能判定",
+      bookPart: "B版",
+      tier: "challenge",
+      title: "15 颗糖分给哥弟，哥哥比弟弟多 4 颗：能整颗分成功吗？",
+      subtitle: "不硬试也能秒判“能不能”！两数之和与两数之差永远同奇同偶，一奇一偶直接判不可能！",
+      defaultParams: {},
+      paramDefs: [],
+      build: () => ({
+        problemStatement:
+          "妈妈把 15 颗完整的糖果分给哥哥和弟弟两人，要求哥哥分到的糖果比弟弟正好“多 4 颗”（不能把糖掰成半颗）。能办到吗？为什么？",
+        formulas: [
+          { id: "f1", latex: "\\text{拿走多出的 4 颗后剩下：}15 - 4 = 11\\text{（颗，是单数）}", comment: "把多出的 4 颗先给哥哥，剩下 11 颗要平分给两人" },
+          { id: "f2", latex: "11\\text{ 是单数，不能平均分成两个整数} \\implies \\text{办不到！}", comment: "和(15)是奇数、差(4)是偶数，和与差奇偶不同，一定无整数解" },
+        ],
+        steps: [
+          {
+            step: 1,
+            tag: "审题猜想",
+            title: "总共 15 颗糖，想让哥哥比弟弟多 4 颗，先猜猜能分出来吗？",
+            narration:
+              "这次问的是“能不能办到”！总共 15 颗糖，哥哥要比弟弟多 4 颗，且不能掰半颗。试着像和差问题那样想：先把哥哥多出来的 4 颗放进哥哥手里，剩下的糖还能平分给哥弟俩吗？",
+            activeFormulaIndices: [],
+            liveStats: [
+              { label: "总数 / 差", value: "15 颗 / 多 4 颗" },
+              { label: "能否办到", value: "?", tone: "coral" },
+            ],
+            sceneState: {
+              kind: "combo-visual",
+              mode: "permutation",
+              annotation: "原始条件：共 15 颗整糖，哥哥比弟弟多 4 颗，能不能分出来？",
+              cards: [
+                { id: "t", text: "总和 15 (单数)", tone: "coral" },
+                { id: "d", text: "相差 4 (双数)", tone: "teal" },
+                { id: "q", text: "能分吗？", tone: "blue" },
+              ],
+            },
+          },
+          {
+            step: 2,
+            tag: "拿走多出段检验",
+            title: "先给哥哥 4 颗，手里还剩 15 − 4 = 11 颗！11 颗能平均分成 2 份吗？",
+            narration:
+              "按二年级和差问题的方法：先拿走多出的 4 颗给哥哥，剩下 15 − 4 = 11 颗必须一模一样平分给哥哥和弟弟！但是 11 是单数还是双数，能整颗平分成两半吗？",
+            activeFormulaIndices: [0],
+            liveStats: [
+              { label: "拿走 4 颗后剩", value: "11 颗", tone: "coral" },
+              { label: "能否整颗平分", value: "?", tone: "coral" },
+            ],
+            checkpoint: {
+              question: "剩下 11 颗完整糖果要平分给哥哥和弟弟两人，能平分吗？",
+              options: ["能，每人 5 颗", "不能，11 是单数平分会多出 1 颗", "能，每人 6 颗"],
+              correctIndex: 1,
+              feedbackCorrect: "太棒了！11 是单数，平分给 2 人每人 5 颗还多 1 颗（5.5 颗），不掰开绝对办不到！",
+              feedbackWrong: "试一试 5 + 5 = 10（少了 1 颗），6 + 6 = 12（多了 1 颗），11 是单数没法整颗平分！",
+            },
+            sceneState: {
+              kind: "combo-visual",
+              mode: "permutation",
+              annotation: "15 − 4 = 11 颗（单数），没法整颗平分成 2 份！",
+              rows: [
+                { label: "先给哥哥 4 颗，剩余 15 − 4 = 11 颗", badge: "11 是单数！", active: true },
+                { label: "尝试平分：5 + 5 = 10（不够），6 + 6 = 12（超了）", badge: "无法平分 ✕" },
+              ],
+            },
+          },
+          {
+            step: 3,
+            tag: "悟出和差同奇偶",
+            title: "把哥哥多 4 颗改成多 3 颗（或 5 颗）行不行？发现惊人规律！",
+            narration:
+              "看！如果差改成奇数 3 颗：15 − 3 = 12（双数），平分每人 6 颗，弟弟 6 颗、哥哥 9 颗，立刻分成功！为什么？因为任何两个整数，它们的“和”和“差”的奇偶性一定怎么样？",
+            activeFormulaIndices: [0, 1],
+            liveStats: [
+              { label: "原题(和15差4)", value: "办不到 ✕", tone: "coral" },
+              { label: "和与差奇偶关系", value: "?", tone: "teal" },
+            ],
+            checkpoint: {
+              question: "任意两个整数的“和”与“差”，它们的奇偶性有什么铁律？",
+              options: ["一定同奇同偶（同为单数或同为双数）", "总是一个单数一个双数", "没有规律"],
+              correctIndex: 0,
+              feedbackCorrect: "绝妙！两个整数的和与差永远同奇同偶！本题和 15（单）与差 4（双）矛盾，一秒判不可能！",
+              feedbackWrong: "随便试几对：9+6=15(单)、9−6=3(单)；8+4=12(双)、8−4=4(双)——永远同奇同偶！",
+            },
+            sceneState: {
+              kind: "combo-visual",
+              mode: "permutation",
+              annotation: "和差同奇偶：单+单=双、单−单=双；单+双=单、单−双=单！",
+              rows: [
+                { label: "9 + 6 = 15（单），9 − 6 = 3（单）", badge: "同为单数 ✓", active: true },
+                { label: "8 + 4 = 12（双），8 − 4 = 4（双）", badge: "同为双数 ✓", active: true },
+                { label: "本题：和 = 15（单），差 = 4（双）", badge: "奇偶打架 ✕", active: true },
+              ],
+            },
+          },
+          {
+            step: 4,
+            tag: "枚举彻底死心",
+            title: "把所有和是 15 的分法全排出来，看看差全都是单数！",
+            narration:
+              "14+1(差13)、13+2(差11)、12+3(差9)、11+4(差7)、10+5(差5)、9+6(差3)、8+7(差1)——差从 13 到 1 全都是单数，永远不可能出现双数 4！",
+            activeFormulaIndices: [0, 1],
+            liveStats: [
+              { label: "所有可能的差", value: "1,3,5,7,9,11,13", tone: "teal" },
+              { label: "结论", value: "办不到 ✓", tone: "coral" },
+            ],
+            sceneState: {
+              kind: "combo-visual",
+              mode: "permutation",
+              annotation: "和为 15 时，两数之差只能是 1, 3, 5, 7, 9, 11, 13，不可能是 4 ✓",
+              cards: [
+                { id: "a", text: "8 与 7 (差1)", tone: "teal" },
+                { id: "b", text: "9 与 6 (差3)", tone: "teal" },
+                { id: "c", text: "10 与 5 (差5)", tone: "teal" },
+                { id: "d", text: "无差 4 ✕", tone: "coral" },
+              ],
+            },
+          },
+          {
+            step: 5,
+            tag: "总结口诀",
+            title: "揭晓答案：办不到！因为和(15)与差(4)奇偶性不同！",
+            narration:
+              "掌握“和差同奇偶”这把尚方宝剑，以后做和差问题或竞赛证明题，一眼就能识破“不可能”的陷阱！",
+            tipTitle: "和差同奇偶口诀",
+            tipBody: "两数之和与两数之差，永远同单或同双！一单一双直接判不可能！（相关母题：二年级和差问题）",
+            activeFormulaIndices: [0, 1],
+            liveStats: [
+              { label: "和 / 差", value: "15(单) / 4(双)", tone: "teal" },
+              { label: "判定结论", value: "办不到", tone: "coral" },
+            ],
+            sceneState: {
+              kind: "combo-visual",
+              mode: "permutation",
+              annotation: "和差同奇偶 → 15 颗糖不能分出差 4 颗 ✓",
+              rows: [
+                { label: "和 = 15（单数）vs 差 = 4（双数）", badge: "办不到 ✓", active: true },
+              ],
+            },
+          },
+        ],
+      }),
+    },
   ],
 };

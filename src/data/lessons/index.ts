@@ -8,14 +8,21 @@ import type {
   TierFilter,
 } from "../../types/lesson";
 import { ageProblemLesson } from "./ageProblem";
+import { areaCutShiftLesson } from "./areaCutShift";
+import { averageProblemLesson } from "./averageProblem";
 import { boatCurrentLesson } from "./boatCurrent";
 import { chickenRabbitLesson } from "./chickenRabbit";
 import { concentrationMixLesson } from "./concentrationMix";
 import { countFiguresLesson } from "./countFigures";
+import { countingPrincipleLesson } from "./countingPrinciple";
 import { cowGrassLesson } from "./cowGrass";
 import { cyclePatternLesson } from "./cyclePattern";
 import { equalShareLesson } from "./equalShare";
+import { fractionUnitLesson } from "./fractionUnit";
 import { gaussSeriesLesson } from "./gaussSeries";
+import { gcdLcmLesson } from "./gcdLcm";
+import { geometryModelsLesson } from "./geometryModels";
+import { gridPathLesson } from "./gridPath";
 import { motionMeetLesson } from "./motionMeet";
 import { oddEvenLesson } from "./oddEven";
 import { perimeterShiftLesson } from "./perimeterShift";
@@ -23,12 +30,18 @@ import { pigeonholeLesson } from "./pigeonhole";
 import { profitDiscountLesson } from "./profitDiscount";
 import { profitLossLesson } from "./profitLoss";
 import { queueOverlapLesson } from "./queueOverlap";
+import { remainderCrtLesson } from "./remainderCrt";
 import { restoreHalfLesson } from "./restoreHalf";
+import { sequencePatternLesson } from "./sequencePattern";
+import { smartCalcLesson } from "./smartCalc";
+import { solidMirrorLesson } from "./solidMirror";
 import { substitutionLesson } from "./substitution";
 import { sumDiffLesson } from "./sumDiff";
 import { sumMultipleLesson } from "./sumMultiple";
 import { treePlantingLesson } from "./treePlanting";
+import { unitRateLesson } from "./unitRate";
 import { vennOverlapLesson } from "./vennOverlap";
+import { verticalPuzzleLesson } from "./verticalPuzzle";
 import { wellClimbLesson } from "./wellClimb";
 import { workCoopLesson } from "./workCoop";
 
@@ -44,16 +57,29 @@ export const LESSONS: MathLesson[] = [
   restoreHalfLesson,
   substitutionLesson,
   cyclePatternLesson,
+  verticalPuzzleLesson,
+  sequencePatternLesson,
+  solidMirrorLesson,
+  smartCalcLesson,
   sumMultipleLesson,
   gaussSeriesLesson,
   chickenRabbitLesson,
   ageProblemLesson,
+  averageProblemLesson,
+  unitRateLesson,
+  countingPrincipleLesson,
   profitLossLesson,
   motionMeetLesson,
   perimeterShiftLesson,
+  gcdLcmLesson,
+  areaCutShiftLesson,
+  gridPathLesson,
   boatCurrentLesson,
   workCoopLesson,
   cowGrassLesson,
+  fractionUnitLesson,
+  remainderCrtLesson,
+  geometryModelsLesson,
   concentrationMixLesson,
   pigeonholeLesson,
   profitDiscountLesson,
@@ -192,44 +218,44 @@ export const GRADE_CATALOG: GradeMeta[] = [
     value: "2",
     label: "二年级",
     shortLabel: "二年级",
-    tagline: "低年级经典多步应用题：排队方阵、蜗牛爬井、植树间隔、周期、容斥、和差与代换",
+    tagline: "低年级全面思维建构：排队方阵、爬井、植树、容斥、和差还原、竖式谜、找规律、立体对称与巧算",
     plannedTopics: [
-      "排队与方阵问题（重叠计数与二维阵列）",
-      "蜗牛爬井、植树间隔与周期余数规律",
-      "容斥原理与和差、还原、等量代换",
+      "应用题母题：排队方阵、蜗牛爬井、植树、容斥、和差、还原、代换与周期",
+      "计算推理：加减法竖式谜（含黄金三角与汉字谜）、多步巧算（凑整/搬家/去括号/分组）",
+      "规律与空间：非周期数列与图形旋转、立体方块计数补齐与镜面对称时钟",
     ],
   },
   {
     value: "3",
     label: "三年级",
     shortLabel: "三年级",
-    tagline: "小学奥数核心分水岭：和差倍、周期、高斯求和、鸡兔同笼、盈亏、年龄与巧求周长",
+    tagline: "小学奥数核心分水岭：和差倍、平均数、归一归总、分类计数、鸡兔同笼、盈亏与年龄",
     plannedTopics: [
-      "和差、和倍与差倍问题（线段图找 1 份）",
-      "鸡兔同笼（假设替换法）与盈亏问题",
-      "周期余数规律、高斯求和与巧求周长",
+      "和差、和倍与差倍（含内部转移变倍与三量倍数链）",
+      "平均数与移多补少、归一归总、加法与乘法原理",
+      "鸡兔同笼（含得分扣分陷阱）、周期与巧求周长",
     ],
   },
   {
     value: "4",
     label: "四年级",
     shortLabel: "四年级",
-    tagline: "模型思维建构：等差数列、行程相遇追及、流水行船、鸡兔同笼、盈亏与几何周长",
+    tagline: "模型思维建构：公因数公倍数、巧求面积、标数法与递推、行程相遇追及与盈亏",
     plannedTopics: [
-      "等差数列与高斯求和（首尾配对与中间数）",
-      "行程问题（相遇、追及、过桥与流水行船）",
-      "巧求周长（平移转化、凹字陷阱与拼接消失边）",
+      "公因数与公倍数（铺砖裁切、带余分组与周期重逢）",
+      "巧求面积（十字小路平移、剪角辨析、等高入门与弦图）",
+      "标数法与爬台阶递推、环形与往返多次相遇",
     ],
   },
   {
     value: "5",
     label: "五年级",
     shortLabel: "五年级",
-    tagline: "高年级综合建模：流水行船、牛吃草消长问题、工程问题（单位 1）与植树拓展",
+    tagline: "高年级综合建模：几何五大模型、分数单位“1”、余数与中国剩余定理、工程与牛吃草",
     plannedTopics: [
-      "流水行船问题（顺水逆水与往返平均速度）",
-      "牛吃草问题（消长问题与抽水机迁移）",
-      "工程问题（单位 1、先合后独与请假补满法）",
+      "几何面积模型（一半、鸟头、蝴蝶与燕尾）",
+      "分数应用题（单位“1”变化与抓不变量）、余数与中国剩余定理",
+      "工程问题（含轮流做工）、流水行船（含漂流物）与牛吃草",
     ],
   },
   {

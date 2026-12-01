@@ -766,5 +766,323 @@ export const boatCurrentLesson: MathLesson = {
         };
       },
     },
+    {
+      id: "drifting-bottle",
+      modeLabel: "经典变式 · 藏条件 · 漂流物追及（水速完全抵消）",
+      bookPart: "A版",
+      tier: "standard",
+      title: "逆水行船水壶掉河里，10 分钟后发现掉头去追：几分钟追上？",
+      subtitle: "没给船速也没给水速！其实水壶和船坐在同一条“流动传送带”上，离开几分钟，追回就正好几分钟！",
+      defaultParams: {},
+      paramDefs: [],
+      build: () => ({
+        problemStatement:
+          "一只小船在河里逆水向上游行驶，船上一只水壶不慎掉进河里，顺水向下游漂去。10 分钟后船夫才发现水壶不见了，立刻掉头顺水全速追赶。船夫需要多少分钟才能追上水壶？",
+        formulas: [
+          { id: "f1", latex: "\\text{前 10 分钟分离速度} = (v_{\\text{船}} - v_{\\text{水}}) + v_{\\text{水}} = v_{\\text{船}}", comment: "船逆水、水壶顺水，两者反向分离：水速正好抵消！" },
+          { id: "f2", latex: "\\text{掉头后追及速度} = (v_{\\text{船}} + v_{\\text{水}}) - v_{\\text{水}} = v_{\\text{船}}", comment: "船顺水、水壶也顺水，两者同向追及：水速再次抵消！" },
+          { id: "f3", latex: "\\text{追及时间} = \\frac{v_{\\text{船}} \\times 10}{v_{\\text{船}}} = 10\\text{（分钟）}", comment: "无论船速和水速是多少，时间永远等于 10 分钟！" },
+        ],
+        steps: [
+          {
+            step: 1,
+            tag: "审题惊讶",
+            title: "船速没给、水速也没给，这道题是不是少条件啦？",
+            narration:
+              "快看题目：船速是多少？不知道！水速是多少？也不知道！只知道掉水壶后过了 10 分钟才发现掉头去追。如果把整条流动的河想象成机场里的“移动传送带”，站在河水上看，水壶在动吗？",
+            activeFormulaIndices: [],
+            liveStats: [
+              { label: "船速 / 水速", value: "均未知！" },
+              { label: "追上水壶时间", value: "?", tone: "coral" },
+            ],
+            sceneState: {
+              kind: "number-line",
+              layout: "track",
+              totalLength: 100,
+              hideLengthLabel: true,
+              unitLabel: "米",
+              annotation: "原始条件：船逆水、水壶顺水漂，10 分钟后掉头顺水追",
+              riverFlow: { direction: "right", speedLabel: "水流速度 v水", modeLabel: "水壶随水流向右漂" },
+              actors: [
+                { id: "boat", name: "小船(逆水)", posRatio: 0.35, color: "coral", speedLabel: "v船−v水", direction: "left" },
+                { id: "bottle", name: "水壶(漂流)", posRatio: 0.65, color: "teal", speedLabel: "v水", direction: "right" },
+              ],
+            },
+          },
+          {
+            step: 2,
+            tag: "前 10 分钟分离",
+            title: "前 10 分钟，船逆水(v船−v水)向左，水壶顺水(v水)向右，每秒拉开多远？",
+            narration:
+              "算一算两者的分离速度和：(v船 − v水) + v水！一减一加，水速 v水 神奇地互相抵消了！所以前 10 分钟，船和水壶之间拉开的相对速度正好等于谁？",
+            activeFormulaIndices: [0],
+            liveStats: [
+              { label: "船逆水 + 壶顺水", value: "(v船−v水) + v水" },
+              { label: "分离速度", value: "?", tone: "coral" },
+            ],
+            checkpoint: {
+              question: "化简 (v船 − v水) + v水，船和水壶的分离速度等于什么？",
+              options: ["v船", "v船 + 2×v水", "v水"],
+              correctIndex: 0,
+              feedbackCorrect: "太神奇了！−v水 和 +v水 直接抵消，分离速度永远就等于静水船速 v船！",
+              feedbackWrong: "把括号打开：v船 − v水 + v水，减一个 v水 又加一个 v水，抵消后还剩什么？",
+            },
+            sceneState: {
+              kind: "number-line",
+              layout: "track",
+              totalLength: 100,
+              hideLengthLabel: true,
+              unitLabel: "米",
+              annotation: "前 10 分钟拉开距离 = v船 × 10（水速彻底抵消！）",
+              riverFlow: { direction: "right", speedLabel: "水速抵消", modeLabel: "相对分离速度 = v船" },
+              actors: [
+                { id: "boat", name: "小船", posRatio: 0.2, color: "coral", speedLabel: "离壶 v船×10", direction: "left" },
+                { id: "bottle", name: "水壶", posRatio: 0.8, color: "teal", speedLabel: "随水漂", direction: "right" },
+              ],
+            },
+          },
+          {
+            step: 3,
+            tag: "掉头追及",
+            title: "掉头后船顺水(v船+v水)追水壶(v水)，追及速度差又是谁？",
+            narration:
+              "船掉头后变成了顺水追赶！船速 (v船 + v水)，水壶速度 v水，两者同向追及速度差 = (v船 + v水) − v水 = v船！离开时速度是 v船、走了 10 分钟，现在以同样的速度 v船 追回去，需要几分钟？",
+            activeFormulaIndices: [0, 1],
+            liveStats: [
+              { label: "拉开距离 / 追及速度", value: "10×v船 / v船", tone: "teal" },
+              { label: "追及时间", value: "?", tone: "coral" },
+            ],
+            checkpoint: {
+              question: "船夫掉头顺水追赶水壶，需要多少分钟才能追上？",
+              options: ["5 分钟", "10 分钟", "15 分钟"],
+              correctIndex: 1,
+              feedbackCorrect: "绝妙！10 × v船 ÷ v船 = 10 分钟！离开多久，追回就正好多久！",
+              feedbackWrong: "离开时按速度 v船 走了 10 分钟，追回来时速度差依然是 v船，时间一样长哦！",
+            },
+            sceneState: {
+              kind: "number-line",
+              layout: "track",
+              totalLength: 100,
+              hideLengthLabel: true,
+              unitLabel: "米",
+              annotation: "追及速度 = (v船+v水) − v水 = v船 → 用时 = ?",
+              riverFlow: { direction: "right", speedLabel: "水速再次抵消", modeLabel: "相对追及速度 = v船" },
+              actors: [
+                { id: "boat", name: "小船(掉头追)", posRatio: 0.55, color: "coral", speedLabel: "v船+v水", direction: "right" },
+                { id: "bottle", name: "水壶", posRatio: 0.8, color: "teal", speedLabel: "v水", direction: "right" },
+              ],
+            },
+          },
+          {
+            step: 4,
+            tag: "代具体数验算",
+            title: "不放心？随便设船速 12、水速 3 算一遍试试！",
+            narration:
+              "设船速 12 米/分、水速 3 米/分：逆水船速 9、水壶速度 3，10 分钟拉开 (9+3)×10 = 120 米；掉头顺水船速 15，追及差 15 − 3 = 12 米/分，追及时间 = 120 ÷ 12 = 10 分钟！换成任何数字都是 10 分钟！",
+            activeFormulaIndices: [0, 1, 2],
+            liveStats: [
+              { label: "特值验算", value: "120 ÷ 12 = 10 分 ✓", tone: "teal" },
+              { label: "追上用时", value: "10 分钟", tone: "coral" },
+            ],
+            sceneState: {
+              kind: "number-line",
+              layout: "track",
+              totalLength: 120,
+              unitLabel: "米",
+              annotation: "船与水壶坐同一条水流传送带，相对河水看就像在静水湖里！",
+              riverFlow: { direction: "right", speedLabel: "水速不影响结果", modeLabel: "10 分钟追上 ✓" },
+              actors: [
+                { id: "boat", name: "小船追上！", posRatio: 0.85, color: "coral", speedLabel: "10分钟", direction: "right" },
+                { id: "bottle", name: "水壶", posRatio: 0.85, color: "teal", speedLabel: "捞回 ✓", direction: "right" },
+              ],
+            },
+          },
+          {
+            step: 5,
+            tag: "总结口诀",
+            title: "揭晓答案：船夫需要 10 分钟追上水壶！",
+            narration:
+              "记住“以河水为参考系”的物理直觉：水壶漂在河里不动，船像在静水湖里开出去 10 分钟再原路开回来，时间一定对称相等！",
+            tipTitle: "漂流物水速抵消口诀",
+            tipBody: "漂流物同坐水流传送带：去时水速抵消，回时水速也抵消，走几分钟就追几分钟！",
+            activeFormulaIndices: [0, 1, 2],
+            liveStats: [
+              { label: "关键思想", value: "水速相互抵消", tone: "teal" },
+              { label: "追回时间", value: "10 分钟", tone: "coral" },
+            ],
+            sceneState: {
+              kind: "number-line",
+              layout: "track",
+              totalLength: 100,
+              hideLengthLabel: true,
+              unitLabel: "米",
+              annotation: "离开 10 分钟，追回正好 10 分钟 ✓",
+              riverFlow: { direction: "right", speedLabel: "水速抵消", modeLabel: "对称 10 分钟 ✓" },
+              actors: [
+                { id: "boat", name: "小船", posRatio: 0.85, color: "coral", speedLabel: "追上 ✓", direction: "right" },
+                { id: "bottle", name: "水壶", posRatio: 0.85, color: "teal", speedLabel: "捞回 ✓", direction: "right" },
+              ],
+            },
+          },
+        ],
+      }),
+    },
+    {
+      id: "two-boats-meet",
+      modeLabel: "拓展拔高 · 加对象 · 两船相向相遇（水速抵消）",
+      bookPart: "B版",
+      tier: "challenge",
+      title: "甲乙两船一顺一逆相向而行：水速变了，相遇时间会变吗？",
+      subtitle: "扩展到两条船！顺水船加快了水速、逆水船减慢了水速，两船速度和里水速再次消失！",
+      defaultParams: {},
+      paramDefs: [],
+      build: () => ({
+        problemStatement:
+          "甲、乙两港相距 180 千米。A 船静水速度 20 千米/时从上游甲港顺水出发，B 船静水速度 16 千米/时同时从下游乙港逆水出发，水流速度是 4 千米/时。两船几小时后相遇？",
+        formulas: [
+          { id: "f1", latex: "v_{A\\text{顺}} = 20 + 4 = 24，\\quad v_{B\\text{逆}} = 16 - 4 = 12", comment: "A 船顺水加速、B 船逆水减速" },
+          { id: "f2", latex: "v_{A\\text{顺}} + v_{B\\text{逆}} = (20 + 4) + (16 - 4) = 20 + 16 = 36\\text{（千米/时）}", comment: "一顺一逆相加，水速正好抵消！" },
+          { id: "f3", latex: "\\text{相遇时间} = 180 \\div 36 = 5\\text{（小时）}", comment: "总路程 ÷ 两船静水速度和" },
+        ],
+        steps: [
+          {
+            step: 1,
+            tag: "审题画图",
+            title: "两条船同时在河里相向而行，先看水流分别帮了谁、挡了谁？",
+            narration:
+              "这次升级成了两条船！A 船顺水往下游冲，B 船逆水往上游顶，两港相距 180 千米。猜一猜：如果今天水流突然变急（比如变成 8 千米/时），两船相遇的时间会变早、变晚，还是完全不变？",
+            activeFormulaIndices: [],
+            liveStats: [
+              { label: "两港距离", value: "180 千米" },
+              { label: "相遇时间", value: "?", tone: "coral" },
+            ],
+            sceneState: {
+              kind: "number-line",
+              layout: "track",
+              totalLength: 180,
+              unitLabel: "千米",
+              annotation: "原始条件：AB 相距 180 千米，A 顺水(静20)、B 逆水(静16)，水速 4",
+              riverFlow: { direction: "right", speedLabel: "水速 4 km/h", modeLabel: "A 顺水、B 逆水相向" },
+              actors: [
+                { id: "a", name: "A船(静20)", posRatio: 0.05, color: "coral", speedLabel: "顺水", direction: "right" },
+                { id: "b", name: "B船(静16)", posRatio: 0.95, color: "teal", speedLabel: "逆水", direction: "left" },
+              ],
+            },
+          },
+          {
+            step: 2,
+            tag: "算两船速度和",
+            title: "A 顺水 24 km/h，B 逆水 12 km/h：两船速度和居然等于静水速度和！",
+            narration:
+              "A 船顺水每小时多走了 4 千米（20 + 4 = 24），B 船逆水每小时刚好少走了 4 千米（16 − 4 = 12）！把两船速度加在一起，速度和是多少千米/时？",
+            activeFormulaIndices: [0],
+            liveStats: [
+              { label: "A 顺 / B 逆", value: "24 / 12 km/h", tone: "teal" },
+              { label: "两船速度和", value: "?", tone: "coral" },
+            ],
+            checkpoint: {
+              question: "A 船顺水和 B 船逆水的速度和是多少千米/时？",
+              options: ["32 千米/时", "36 千米/时", "40 千米/时"],
+              correctIndex: 1,
+              feedbackCorrect: "太棒了！24 + 12 = 36 千米/时，正好等于静水速度和 20 + 16 = 36，水速彻底抵消！",
+              feedbackWrong: "算一算 24 + 12，或者直接算 (20 + 4) + (16 − 4)！",
+            },
+            sceneState: {
+              kind: "number-line",
+              layout: "track",
+              totalLength: 180,
+              unitLabel: "千米",
+              annotation: "速度和 = (20+4) + (16−4) = 20 + 16 = ?（水速抵消！）",
+              riverFlow: { direction: "right", speedLabel: "一加一减水速抵消", modeLabel: "速度和 = 36 km/h" },
+              actors: [
+                { id: "a", name: "A船(24)", posRatio: 0.3, color: "coral", speedLabel: "24 km/h", direction: "right" },
+                { id: "b", name: "B船(12)", posRatio: 0.8, color: "teal", speedLabel: "12 km/h", direction: "left" },
+              ],
+            },
+          },
+          {
+            step: 3,
+            tag: "终局追问",
+            title: "总路程 180 千米，速度和 36 千米/时，几小时后相遇？",
+            narration:
+              "不管水流多急，只要两船一顺一逆相向而行，速度和永远等于静水速度和 36 千米/时！算一算 180 千米需要几小时相遇？",
+            activeFormulaIndices: [0, 1],
+            liveStats: [
+              { label: "距离 / 速度和", value: "180 / 36", tone: "teal" },
+              { label: "相遇时间", value: "?", tone: "coral" },
+            ],
+            checkpoint: {
+              question: "A、B 两船几小时后在河中相遇？",
+              options: ["4 小时", "5 小时", "6 小时"],
+              correctIndex: 1,
+              feedbackCorrect: "全对！180 ÷ 36 = 5 小时！（虽然相遇地点会随水流往下游偏，但相遇时间雷打不动是 5 小时！）",
+              feedbackWrong: "算一算 180 ÷ 36，五三十五、五六三十！",
+            },
+            sceneState: {
+              kind: "number-line",
+              layout: "track",
+              totalLength: 180,
+              unitLabel: "千米",
+              annotation: "180 ÷ 36 = ? 小时",
+              riverFlow: { direction: "right", speedLabel: "水速 4 km/h", modeLabel: "5 小时相遇" },
+              actors: [
+                { id: "a", name: "A船", posRatio: 2 / 3, color: "coral", speedLabel: "120km", direction: "right" },
+                { id: "b", name: "B船", posRatio: 2 / 3, color: "teal", speedLabel: "60km", direction: "left" },
+              ],
+            },
+          },
+          {
+            step: 4,
+            tag: "路程验算",
+            title: "验算：5 小时 A 船顺水走 120 km，B 船逆水走 60 km！",
+            narration:
+              "24 × 5 = 120 千米，12 × 5 = 60 千米，120 + 60 = 180 千米！再试想水速若变成 8 km/h：A 顺 28、B 逆 8，速度和仍是 36，相遇时间还是 5 小时（只是相遇点被冲到了距甲港 140 km 处）！",
+            activeFormulaIndices: [0, 1, 2],
+            liveStats: [
+              { label: "A 走 / B 走", value: "120 km / 60 km", tone: "teal" },
+              { label: "相遇时间", value: "5 小时 ✓", tone: "coral" },
+            ],
+            sceneState: {
+              kind: "number-line",
+              layout: "track",
+              totalLength: 180,
+              unitLabel: "千米",
+              annotation: "验算：120 + 60 = 180 千米，相遇用时 5 小时 ✓",
+              riverFlow: { direction: "right", speedLabel: "水速 4 km/h", modeLabel: "120km + 60km = 180km ✓" },
+              actors: [
+                { id: "a", name: "A船(120km)", posRatio: 2 / 3, color: "coral", speedLabel: "24×5", direction: "right" },
+                { id: "b", name: "B船(60km)", posRatio: 2 / 3, color: "teal", speedLabel: "12×5", direction: "left" },
+              ],
+            },
+          },
+          {
+            step: 5,
+            tag: "总结口诀",
+            title: "揭晓答案：两船 5 小时后相遇！",
+            narration:
+              "顺水加、逆水减，两船相遇时水速恰好一加一减抵消掉；同向追及时（都顺水或都逆水）速度差里水速也照样抵消！",
+            tipTitle: "两船行水不变量口诀",
+            tipBody: "两船在同河里相遇或追及，水速通通自动抵消，直接用静水船速算时间！",
+            activeFormulaIndices: [0, 1, 2],
+            liveStats: [
+              { label: "静水速度和", value: "20 + 16 = 36", tone: "teal" },
+              { label: "相遇时间", value: "5 小时", tone: "coral" },
+            ],
+            sceneState: {
+              kind: "number-line",
+              layout: "track",
+              totalLength: 180,
+              unitLabel: "千米",
+              annotation: "180 ÷ (20 + 16) = 5 小时 ✓",
+              riverFlow: { direction: "right", speedLabel: "水速抵消", modeLabel: "5 小时相遇 ✓" },
+              actors: [
+                { id: "a", name: "A船", posRatio: 2 / 3, color: "coral", speedLabel: "相遇 ✓", direction: "right" },
+                { id: "b", name: "B船", posRatio: 2 / 3, color: "teal", speedLabel: "相遇 ✓", direction: "left" },
+              ],
+            },
+          },
+        ],
+      }),
+    },
   ],
 };

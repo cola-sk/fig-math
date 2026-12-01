@@ -61,6 +61,174 @@ export function CountDiagramEngine({
         : `现在高亮的是由 ${span} 个基本${partNoun}拼成的图形，快顺着图从左往右数一数有几个！`
       : `别急着乱数！点上方按钮，先数 1 个基本${partNoun}的，再数 2 个拼成的、3 个拼成的……`;
 
+  if (scene.mode === "grid-rect" || scene.mode === "grid-square") {
+    const cols = scene.gridCols ?? 4;
+    const rows = scene.gridRows ?? 3;
+    const maxSize = Math.min(cols, rows);
+    const cellPx = Math.min(82, Math.floor(380 / cols), Math.floor(210 / rows));
+    const gridW = cols * cellPx;
+    const gridH = rows * cellPx;
+    const ox = Math.round((760 - gridW) / 2);
+    const oy = 96;
+    const sizeK = Math.max(0, Math.min(maxSize, activeSpan));
+
+    const gridControls =
+      scene.mode === "grid-square" ? (
+        <>
+          {Array.from({ length: maxSize }).map((_, idx) => {
+            const k = idx + 1;
+            const isOn = sizeK === k;
+            return (
+              <Button
+                key={`sq-size-${k}`}
+                type="button"
+                onClick={() => setActiveSpan(k)}
+                aria-label={`点亮边长为 ${k} 格的正方形`}
+                className={`inline-flex cursor-pointer items-center gap-1 rounded-full border px-3 py-1 text-xs font-bold transition ${
+                  isOn
+                    ? "border-[var(--accent-coral)] bg-[var(--accent-coral-soft)] text-[var(--accent-coral)]"
+                    : "border-[var(--border-strong)] bg-[var(--bg-surface)] text-[var(--ink-primary)] hover:border-[var(--accent-coral)]"
+                }`}
+              >
+                <span>{k}×{k} 正方形</span>
+              </Button>
+            );
+          })}
+        </>
+      ) : (
+        <>
+          <Button
+            type="button"
+            onClick={() => setActiveSpan(1)}
+            aria-label="高亮横边上的所有基本段与组合段"
+            className={`inline-flex cursor-pointer items-center gap-1 rounded-full border px-3 py-1 text-xs font-bold transition ${
+              activeSpan === 1
+                ? "border-[var(--accent-coral)] bg-[var(--accent-coral-soft)] text-[var(--accent-coral)]"
+                : "border-[var(--border-strong)] bg-[var(--bg-surface)] text-[var(--ink-primary)] hover:border-[var(--accent-coral)]"
+            }`}
+          >
+            <span>先数横边线段</span>
+          </Button>
+          <Button
+            type="button"
+            onClick={() => setActiveSpan(2)}
+            aria-label="高亮竖边上的所有基本段与组合段"
+            className={`inline-flex cursor-pointer items-center gap-1 rounded-full border px-3 py-1 text-xs font-bold transition ${
+              activeSpan === 2
+                ? "border-[var(--accent-teal)] bg-[var(--accent-teal-soft)] text-[var(--accent-teal)]"
+                : "border-[var(--border-strong)] bg-[var(--bg-surface)] text-[var(--ink-primary)] hover:border-[var(--accent-teal)]"
+            }`}
+          >
+            <span>再数竖边线段</span>
+          </Button>
+        </>
+      );
+
+    const gridCaption =
+      scene.mode === "grid-square"
+        ? sizeK >= 1
+          ? scene.showCountSummary
+            ? `边长 ${sizeK}×${sizeK} 的正方形：横向可滑 ${cols - sizeK + 1} 格、纵向可滑 ${rows - sizeK + 1} 格，共 ${(cols - sizeK + 1) * (rows - sizeK + 1)} 个！`
+            : `看这个 ${sizeK}×${sizeK} 的红框，横向和纵向分别能平移出几个位置？`
+          : `这是一个 ${cols} 列 ${rows} 行的方格图，点上方按钮按 1×1、2×2、3×3 分类数正方形！`
+        : activeSpan === 1
+          ? "选一条横线段决定长方形的“宽”，先按数线段方法数出横边有多少条线段！"
+          : activeSpan === 2
+            ? "再选一条竖线段决定长方形的“高”，横线段数 × 竖线段数就是全部长方形！"
+            : `每个长方形都由“一条横线段 + 一条竖线段”唯一决定！点按钮分开看横边和竖边。`;
+
+    return (
+      <StageFrame
+        ariaLabel={scene.mode === "grid-square" ? "方格图有序数正方形舞台" : "方格图有序数长方形舞台"}
+        controls={gridControls}
+        statusCaption={gridCaption}
+        onReplay={() => setActiveSpan(scene.highlightSpan)}
+      >
+        {scene.annotation && (
+          <motion.g initial={{ opacity: 0 }} animate={{ opacity: 1 }}>
+            <rect x="90" y="20" width="580" height="36" rx="12" fill="var(--bg-surface)" stroke="var(--border-strong)" />
+            <text x="380" y="43" textAnchor="middle" fontSize="14" fontWeight="700" fill="var(--ink-primary)">
+              {scene.annotation}
+            </text>
+          </motion.g>
+        )}
+
+        {/* Base Grid */}
+        {Array.from({ length: rows }).map((_, r) =>
+          Array.from({ length: cols }).map((__, c) => (
+            <rect
+              key={`gc-${r}-${c}`}
+              x={ox + c * cellPx}
+              y={oy + r * cellPx}
+              width={cellPx}
+              height={cellPx}
+              fill="var(--bg-surface)"
+              stroke="var(--ink-primary)"
+              strokeWidth="2"
+            />
+          )),
+        )}
+
+        {/* Highlight for grid-rect */}
+        {scene.mode === "grid-rect" && activeSpan >= 1 && (
+          <line
+            x1={ox}
+            y1={oy - 14}
+            x2={ox + gridW}
+            y2={oy - 14}
+            stroke="var(--accent-coral)"
+            strokeWidth="5"
+            strokeLinecap="round"
+          />
+        )}
+        {scene.mode === "grid-rect" && activeSpan >= 2 && (
+          <line
+            x1={ox - 16}
+            y1={oy}
+            x2={ox - 16}
+            y2={oy + gridH}
+            stroke="var(--accent-teal)"
+            strokeWidth="5"
+            strokeLinecap="round"
+          />
+        )}
+        {scene.mode === "grid-rect" && activeSpan >= 3 && (
+          <rect
+            x={ox + cellPx}
+            y={oy}
+            width={cellPx * 2}
+            height={cellPx * 2}
+            fill="var(--accent-teal-soft)"
+            fillOpacity="0.65"
+            stroke="var(--accent-coral)"
+            strokeWidth="3.2"
+          />
+        )}
+
+        {/* Highlight sample k×k square for grid-square */}
+        {scene.mode === "grid-square" && sizeK >= 1 && (
+          <motion.rect
+            key={`sq-hi-${sizeK}`}
+            initial={{ opacity: 0 }}
+            animate={{ opacity: 1 }}
+            x={ox}
+            y={oy}
+            width={sizeK * cellPx}
+            height={sizeK * cellPx}
+            fill="var(--accent-coral-soft)"
+            fillOpacity="0.72"
+            stroke="var(--accent-coral)"
+            strokeWidth="3.5"
+          />
+        )}
+
+        <text x={ox + gridW / 2} y={oy + gridH + 30} textAnchor="middle" fontSize="14" fontWeight="800" fill="var(--ink-primary)">
+          横边 {cols} 小段（{cols + 1} 个点） · 竖边 {rows} 小段（{rows + 1} 个点）
+        </text>
+      </StageFrame>
+    );
+  }
+
   if (scene.mode === "segments") {
     const x0 = 110;
     const x1 = 650;

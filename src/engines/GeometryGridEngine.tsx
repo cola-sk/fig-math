@@ -14,12 +14,14 @@ export function GeometryGridEngine({ scene }: { scene: GeometryGridSceneState })
   const [previewV, setPreviewV] = useState(scene.shiftedVertical);
   const [previewInner, setPreviewInner] = useState(scene.highlightInnerEdges);
   const [concatMerged, setConcatMerged] = useState(scene.shiftedHorizontal);
+  const [showTileGrid, setShowTileGrid] = useState(Boolean(scene.tileSpec?.showGrid));
 
   useEffect(() => {
     setPreviewH(scene.shiftedHorizontal);
     setPreviewV(scene.shiftedVertical);
     setPreviewInner(scene.highlightInnerEdges);
     setConcatMerged(scene.shiftedHorizontal);
+    setShowTileGrid(Boolean(scene.tileSpec?.showGrid));
   }, [
     scene.variant,
     scene.shiftedHorizontal,
@@ -28,7 +30,151 @@ export function GeometryGridEngine({ scene }: { scene: GeometryGridSceneState })
     scene.widthVal,
     scene.heightVal,
     scene.concatCount,
+    scene.tileSpec?.showGrid,
+    scene.tileSpec?.cols,
+    scene.tileSpec?.rows,
+    scene.tileSpec?.tileW,
+    scene.tileSpec?.tileH,
   ]);
+
+  if (scene.variant === "tile-cut" && scene.tileSpec) {
+    const spec = scene.tileSpec;
+    const showGrid = showTileGrid;
+    const setShowGrid = setShowTileGrid;
+
+    const boxMaxW = 420;
+    const boxMaxH = 220;
+    const totalW = spec.mode === "gcd-cut" ? scene.widthVal : spec.tileW * spec.cols;
+    const totalH = spec.mode === "gcd-cut" ? scene.heightVal : spec.tileH * spec.rows;
+    const scale = Math.min(boxMaxW / Math.max(1, totalW), boxMaxH / Math.max(1, totalH));
+    const drawW = Math.round(totalW * scale);
+    const drawH = Math.round(totalH * scale);
+    const tx = Math.round((760 - drawW) / 2);
+    const ty = Math.round(92 + (boxMaxH - drawH) / 2);
+    const cellW = drawW / Math.max(1, spec.cols);
+    const cellH = drawH / Math.max(1, spec.rows);
+
+    const controls = (
+      <Button
+        type="button"
+        onClick={() => setShowGrid((v) => !v)}
+        aria-label={showGrid ? "收起铺砖分割网格" : "演示按网格铺满对齐"}
+        className={`inline-flex cursor-pointer items-center gap-1.5 rounded-full border px-3 py-1 text-xs font-bold transition ${
+          showGrid
+            ? "border-[var(--accent-teal)] bg-[var(--accent-teal-soft)] text-[var(--accent-teal)]"
+            : "border-[var(--border-strong)] bg-[var(--bg-surface)] text-[var(--ink-primary)] hover:border-[var(--accent-teal)]"
+        }`}
+      >
+        <span>{showGrid ? "收起铺砖分割网格" : "演示铺满对齐网格"}</span>
+      </Button>
+    );
+
+    const statusCaption = showGrid
+      ? spec.hideResult
+        ? "看！横向和纵向都能正好整除铺满，不留一点缝隙！快算一算每边能摆几张、一共需要几张吧。"
+        : `横向正好 ${spec.cols} 张、纵向正好 ${spec.rows} 张，一共 ${spec.cols} × ${spec.rows} = ${spec.cols * spec.rows} 张，不多不少刚刚好！`
+      : spec.mode === "gcd-cut"
+        ? `要把长 ${scene.widthVal}${scene.unit}、宽 ${scene.heightVal}${scene.unit} 的长方形不裁剪铺满正方形纸片，边长必须同时整除长和宽！`
+        : `用长 ${spec.tileW}${scene.unit}、宽 ${spec.tileH}${scene.unit} 的小长方形拼成最小正方形，正方形边长必须同时是长和宽的倍数！`;
+
+    return (
+      <StageFrame
+        ariaLabel="公因数与公倍数铺砖裁切舞台"
+        controls={controls}
+        statusCaption={statusCaption}
+        onReplay={() => setShowGrid(Boolean(spec.showGrid))}
+      >
+        {scene.annotation && (
+          <motion.g initial={{ opacity: 0 }} animate={{ opacity: 1 }}>
+            <rect
+              x="90"
+              y="20"
+              width="580"
+              height="34"
+              rx="10"
+              fill="var(--bg-surface)"
+              stroke="var(--border-strong)"
+            />
+            <text
+              x="380"
+              y="42"
+              textAnchor="middle"
+              fontSize="13.5"
+              fontWeight="700"
+              fill="var(--ink-primary)"
+            >
+              {scene.annotation}
+            </text>
+          </motion.g>
+        )}
+
+        <rect
+          x={tx}
+          y={ty}
+          width={drawW}
+          height={drawH}
+          fill="var(--accent-blue-soft)"
+          stroke="var(--ink-primary)"
+          strokeWidth="2.8"
+          rx="4"
+        />
+
+        {showGrid &&
+          Array.from({ length: spec.rows }).map((_, r) =>
+            Array.from({ length: spec.cols }).map((__, c) => (
+              <rect
+                key={`tile-${r}-${c}`}
+                x={tx + c * cellW}
+                y={ty + r * cellH}
+                width={cellW}
+                height={cellH}
+                fill={(r + c) % 2 === 0 ? "var(--accent-teal-soft)" : "var(--bg-surface)"}
+                stroke="var(--accent-teal)"
+                strokeWidth="1.8"
+              />
+            )),
+          )}
+
+        {showGrid && !spec.hideResult && (
+          <text
+            x={tx + cellW / 2}
+            y={ty + cellH / 2 + 5}
+            textAnchor="middle"
+            fontSize="12"
+            fontWeight="800"
+            fill="var(--accent-coral)"
+          >
+            {spec.tileW}×{spec.tileH}
+          </text>
+        )}
+
+        <text
+          x={tx + drawW / 2}
+          y={ty + drawH + 28}
+          textAnchor="middle"
+          fontSize="14.5"
+          fontWeight="800"
+          fill="var(--ink-primary)"
+        >
+          {spec.mode === "gcd-cut"
+            ? `长 = ${scene.widthVal} ${scene.unit}${showGrid && !spec.hideResult ? `（${spec.cols} 张）` : ""}`
+            : `大正方形边长 = ${spec.hideResult ? "?" : totalW} ${scene.unit}`}
+        </text>
+        <text
+          x={tx - 16}
+          y={ty + drawH / 2 + 5}
+          textAnchor="end"
+          fontSize="14.5"
+          fontWeight="800"
+          fill="var(--ink-primary)"
+        >
+          {spec.mode === "gcd-cut"
+            ? `宽 = ${scene.heightVal} ${scene.unit}`
+            : `高 = ${spec.hideResult ? "?" : totalH} ${scene.unit}`}
+        </text>
+      </StageFrame>
+    );
+  }
 
   if (scene.variant === "concat") {
     const count = Math.max(2, Math.min(4, scene.concatCount ?? 2));

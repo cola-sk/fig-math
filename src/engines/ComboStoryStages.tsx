@@ -696,8 +696,12 @@ export function CowPastureStage({ scene }: { scene: ComboVisualSceneState }) {
   const actorLabel = spec.actorLabel ?? "头牛";
   const resourceLabel = spec.resourceLabel ?? "份草";
   const timeUnit = spec.timeUnit ?? "天";
-  const cowsForGrowth = spec.cowsForGrowth ?? spec.dailyGrowth;
-  const cowsForOld = Math.max(0, spec.cowsTotal - cowsForGrowth);
+  const isWither = spec.dailyGrowth < 0;
+  const absGrowth = Math.abs(spec.dailyGrowth);
+  const cowsForGrowth = spec.cowsForGrowth ?? absGrowth;
+  const cowsForOld = isWither
+    ? spec.cowsTotal + absGrowth
+    : Math.max(0, spec.cowsTotal - cowsForGrowth);
 
   const [splitActive, setSplitActive] = useState(
     spec.phase === "split" || spec.phase === "solve",
@@ -711,18 +715,36 @@ export function CowPastureStage({ scene }: { scene: ComboVisualSceneState }) {
     <Button
       type="button"
       onClick={() => setSplitActive((v) => !v)}
-      aria-label={splitActive ? "合回一整群查看" : "把队伍拆成两支小队分工"}
+      aria-label={
+        splitActive
+          ? "合回一整群查看"
+          : isWither
+            ? "把枯萎也算成隐形帮手一起吃草"
+            : "把队伍拆成两支小队分工"
+      }
       className="inline-flex cursor-pointer items-center gap-1.5 rounded-full border border-[var(--accent-teal)] bg-[var(--accent-teal-soft)] px-3 py-1 text-xs font-bold text-[var(--accent-teal)] transition hover:brightness-95"
     >
-      <span>{splitActive ? "合回一整群查看" : "给队伍分工：吃新草组 + 吃老草组"}</span>
+      <span>
+        {splitActive
+          ? "合回一整群查看"
+          : isWither
+            ? "把每天枯萎也看成“隐形牛”"
+            : "给队伍分工：吃新草组 + 吃老草组"}
+      </span>
     </Button>
   );
 
   const statusCaption = splitActive
-    ? spec.hideAnswer
-      ? `派出 ${cowsForGrowth} ${actorLabel}专门抵消每${timeUnit}新长的 ${spec.dailyGrowth} ${resourceLabel}，剩下 ${cowsForOld} ${actorLabel}专心去吃原来的老草！`
-      : `新草被 ${cowsForGrowth} ${actorLabel}实时清空，剩下 ${cowsForOld} ${actorLabel}吃掉 ${spec.oldGrass} ${resourceLabel}老草，共需 ${spec.days ?? "?"} ${timeUnit}！`
-    : `草地一边被吃、一边每${timeUnit}匀速新长！点上方按钮把 ${spec.cowsTotal} ${actorLabel}分成两支小队，瞬间化难为易！`;
+    ? isWither
+      ? spec.hideAnswer
+        ? `草每天自己枯萎 ${absGrowth} ${resourceLabel}，等于多了 ${absGrowth} 个隐形帮手！合起来每天消耗 ${spec.cowsTotal} + ${absGrowth} = ${cowsForOld} ${resourceLabel}老草！`
+        : `牛吃加上自然枯萎，每天一共消耗 ${cowsForOld} ${resourceLabel}老草，共需 ${spec.days ?? "?"} ${timeUnit}！`
+      : spec.hideAnswer
+        ? `派出 ${cowsForGrowth} ${actorLabel}专门抵消每${timeUnit}新长的 ${spec.dailyGrowth} ${resourceLabel}，剩下 ${cowsForOld} ${actorLabel}专心去吃原来的老草！`
+        : `新草被 ${cowsForGrowth} ${actorLabel}实时清空，剩下 ${cowsForOld} ${actorLabel}吃掉 ${spec.oldGrass} ${resourceLabel}老草，共需 ${spec.days ?? "?"} ${timeUnit}！`
+    : isWither
+      ? `草地一边被吃、一边每${timeUnit}匀速枯萎减少！点上方按钮把枯萎也算成“帮着消耗的隐形牛”！`
+      : `草地一边被吃、一边每${timeUnit}匀速新长！点上方按钮把 ${spec.cowsTotal} ${actorLabel}分成两支小队，瞬间化难为易！`;
 
   return (
     <StageFrame
@@ -781,11 +803,15 @@ export function CowPastureStage({ scene }: { scene: ComboVisualSceneState }) {
           strokeWidth="2"
           strokeDasharray="6 3"
         />
-        <text x="142" y="76" textAnchor="middle" fontSize="12.5" fontWeight="700" fill="var(--accent-teal)">
-          🌱 每{timeUnit}新增长量
+        <text x="142" y="76" textAnchor="middle" fontSize="12.5" fontWeight="700" fill={isWither ? "var(--accent-coral)" : "var(--accent-teal)"}>
+          {isWither ? `🍂 每${timeUnit}自然枯萎` : `🌱 每${timeUnit}新增长量`}
         </text>
-        <text x="142" y="108" textAnchor="middle" fontSize="20" fontWeight="900" fill="var(--accent-teal)">
-          {spec.phase === "observe" ? `? ${resourceLabel}/${timeUnit}` : `+${spec.dailyGrowth} ${resourceLabel}/${timeUnit}`}
+        <text x="142" y="108" textAnchor="middle" fontSize="20" fontWeight="900" fill={isWither ? "var(--accent-coral)" : "var(--accent-teal)"}>
+          {spec.phase === "observe"
+            ? `? ${resourceLabel}/${timeUnit}`
+            : isWither
+              ? `-${absGrowth} ${resourceLabel}/${timeUnit}`
+              : `+${spec.dailyGrowth} ${resourceLabel}/${timeUnit}`}
         </text>
 
         {/* Bottom band: Original Old Grass */}
@@ -1572,6 +1598,122 @@ export function PigeonholeStage({ scene }: { scene: ComboVisualSceneState }) {
           {hasWinner
             ? `已放 ${demoCount} 个：必有抽屉达到 ${spec.targetSame} 个 ✓`
             : `已放 ${demoCount} 个 · 最不利上限 = ${spec.hideAnswer ? "?" : worstCaseMax} 个`}
+        </text>
+      </g>
+    </StageFrame>
+  );
+}
+
+export function RemainderSieveStage({ scene }: { scene: ComboVisualSceneState }) {
+  const spec = scene.remainderSpec!;
+  const conditions = spec.conditions;
+  const rowGap = Math.min(84, Math.floor(250 / Math.max(1, conditions.length)));
+  const startY = 86;
+
+  return (
+    <StageFrame ariaLabel="余数条件并排数轴筛选舞台">
+      {scene.annotation && (
+        <g transform="translate(80, 18)">
+          <motion.g initial={{ opacity: 0, y: -4 }} animate={{ opacity: 1, y: 0 }}>
+            <rect width="600" height="36" rx="12" fill="var(--bg-surface)" stroke="var(--border-strong)" />
+            <text x="300" y="23" textAnchor="middle" fontSize="13.5" fontWeight="700" fill="var(--ink-primary)">
+              {scene.annotation}
+            </text>
+          </motion.g>
+        </g>
+      )}
+
+      {conditions.map((cond, idx) => {
+        const y = startY + idx * rowGap;
+        const isActive = cond.active !== false;
+        const maxItems = Math.min(9, cond.candidates.length);
+        const list = cond.candidates.slice(0, maxItems);
+        const pillW = 46;
+        const pillGap = 8;
+        const pillsStartX = 216;
+
+        return (
+          <g key={`rem-row-${idx}`} transform={`translate(56, ${y})`}>
+            <rect
+              width="648"
+              height={rowGap - 12}
+              rx="14"
+              fill={isActive ? "var(--bg-surface)" : "var(--bg-surface-muted)"}
+              stroke={isActive ? "var(--border-strong)" : "var(--border-subtle)"}
+              strokeWidth="1.6"
+              opacity={isActive ? 1 : 0.6}
+            />
+            <text x="16" y={(rowGap - 12) / 2 + 5} fontSize="13.5" fontWeight="800" fill="var(--ink-primary)">
+              {cond.label}
+            </text>
+
+            {list.map((num, nIdx) => {
+              const isMatch =
+                !spec.hideAnswer &&
+                spec.matchedValue !== undefined &&
+                num === spec.matchedValue;
+              const px = pillsStartX + nIdx * (pillW + pillGap);
+              const py = (rowGap - 12 - 30) / 2;
+              return (
+                <g key={`num-${idx}-${num}`} transform={`translate(${px}, ${py})`}>
+                  <rect
+                    width={pillW}
+                    height="30"
+                    rx="15"
+                    fill={
+                      isMatch
+                        ? "var(--accent-coral)"
+                        : isActive
+                          ? "var(--accent-teal-soft)"
+                          : "var(--bg-stage)"
+                    }
+                    stroke={
+                      isMatch
+                        ? "var(--accent-coral)"
+                        : isActive
+                          ? "var(--accent-teal)"
+                          : "var(--border-subtle)"
+                    }
+                    strokeWidth={isMatch ? 2.4 : 1.5}
+                  />
+                  <text
+                    x={pillW / 2}
+                    y="20"
+                    textAnchor="middle"
+                    fontSize="13"
+                    fontWeight="800"
+                    fill={isMatch ? "#ffffff" : "var(--ink-primary)"}
+                  >
+                    {num}
+                  </text>
+                </g>
+              );
+            })}
+          </g>
+        );
+      })}
+
+      {/* Bottom status pill */}
+      <g transform="translate(160, 348)">
+        <rect
+          width="440"
+          height="34"
+          rx="17"
+          fill={!spec.hideAnswer && spec.matchedValue !== undefined ? "var(--accent-coral)" : "var(--bg-surface)"}
+          stroke="var(--accent-coral)"
+          strokeWidth="1.6"
+        />
+        <text
+          x="220"
+          y="22"
+          textAnchor="middle"
+          fontSize="13.5"
+          fontWeight="800"
+          fill={!spec.hideAnswer && spec.matchedValue !== undefined ? "#ffffff" : "var(--ink-primary)"}
+        >
+          {!spec.hideAnswer && spec.matchedValue !== undefined
+            ? `同时亮灯的最小公共答案 = ${spec.matchedValue} ✓`
+            : "逐条列出候选数，找同时满足全部条件的公共数 = ?"}
         </text>
       </g>
     </StageFrame>

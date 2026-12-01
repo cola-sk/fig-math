@@ -1,9 +1,11 @@
 import type { SceneState } from "../types/lesson";
+import { AreaModelEngine } from "./AreaModelEngine";
 import { ArraySwapEngine } from "./ArraySwapEngine";
 import { BalancePuzzleEngine } from "./BalancePuzzleEngine";
 import { ComboVisualEngine } from "./ComboVisualEngine";
 import { CountDiagramEngine } from "./CountDiagramEngine";
 import { GeometryGridEngine } from "./GeometryGridEngine";
+import { GridPathEngine } from "./GridPathEngine";
 import { MirrorClockEngine } from "./MirrorClockEngine";
 import { NumberLineEngine } from "./NumberLineEngine";
 import { SegmentBarEngine } from "./SegmentBarEngine";
@@ -29,6 +31,10 @@ export function SceneRenderer({ scene }: { scene: SceneState }) {
       return <NumberLineEngine scene={scene} />;
     case "geometry-grid":
       return <GeometryGridEngine scene={scene} />;
+    case "area-model":
+      return <AreaModelEngine scene={scene} />;
+    case "grid-path":
+      return <GridPathEngine scene={scene} />;
     case "well-climb":
       return <WellClimbEngine scene={scene} />;
     case "venn-set":

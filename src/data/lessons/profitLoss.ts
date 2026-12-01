@@ -788,5 +788,142 @@ export const profitLossLesson: MathLesson = {
         };
       },
     },
+    {
+      id: "double-loss",
+      modeLabel: "经典变式 · 换问 · 双亏问题（大亏减小亏）",
+      bookPart: "A版",
+      tier: "standard",
+      title: "每人分 5 个缺 4 个，每人分 7 个缺 16 个：共有几人几苹果？",
+      subtitle: "补齐盈亏三大基础形态！两次都不够分时，总差是“大亏 − 小亏”！",
+      defaultParams: {},
+      paramDefs: [],
+      build: () => ({
+        problemStatement:
+          "给小朋友分苹果：如果每人分 5 个，还缺 4 个；如果每人分 7 个，还缺 16 个。一共有多少名小朋友？多少个苹果？",
+        formulas: [
+          { id: "f1", latex: "\\text{总差} = 16 - 4 = 12\\text{（个）}", comment: "两次都不够（双亏）：缺口从 4 扩大到 16，多需要了 12 个" },
+          { id: "f2", latex: "\\text{人数} = 12 \\div (7 - 5) = 6\\text{（名）}", comment: "每人多分 2 个，一共多需要 12 个 → 6 名小朋友" },
+          { id: "f3", latex: "\\text{苹果数} = 6 \\times 5 - 4 = 26\\text{（个）}", comment: "按每人 5 个算需要 30 个，还缺 4 个所以实有 26 个" },
+        ],
+        steps: [
+          {
+            step: 1,
+            tag: "审题画图",
+            title: "两次都不够分！这次是“双亏”，总差还能相加吗？",
+            narration:
+              "前面学过“一盈一亏”和“双盈”，这次迎来了第三种经典形态——双亏！每人分 5 个缺 4 个，改成每人分 7 个后缺口一下子扩大到了 16 个。想想看：从“缺 4 个”变成“缺 16 个”，第二次比第一次一共多需要了多少个苹果？",
+            activeFormulaIndices: [],
+            liveStats: [
+              { label: "两种方案", value: "每人5缺4 / 每人7缺16" },
+              { label: "人数 / 苹果", value: "? / ?", tone: "coral" },
+            ],
+            sceneState: {
+              kind: "segment-bar",
+              annotation: "原始条件：每人5个缺4个，每人7个缺16个（两次都不够分！）",
+              rows: [
+                { id: "p1", label: "每人 5 个 (缺4)", color: "blue", parts: 1, partLabel: "实有 + 缺4", visualTotalRatio: 30 / 42 },
+                { id: "p2", label: "每人 7 个 (缺16)", color: "coral", parts: 1, partLabel: "实有 + 缺16", visualTotalRatio: 1 },
+              ],
+            },
+          },
+          {
+            step: 2,
+            tag: "求双亏总差",
+            title: "每人多分 2 个，缺口从 4 涨到 16：一共多需要了几个苹果？",
+            narration:
+              "实有苹果数一动没动！第一种方案只要再借 4 个就够，第二种方案需要再借 16 个才够，说明第二种方案比第一种一共多需要了 16 − 4 = 12 个苹果！每人多分 7 − 5 = 2 个，那共有几名小朋友？",
+            activeFormulaIndices: [0],
+            liveStats: [
+              { label: "总差 / 每人差", value: "12 个 / 2 个", tone: "teal" },
+              { label: "小朋友人数", value: "?", tone: "coral" },
+            ],
+            checkpoint: {
+              question: "总差是 16 − 4 = 12 个，每人多分 7 − 5 = 2 个，一共有几名小朋友？",
+              options: ["6 名", "8 名", "10 名"],
+              correctIndex: 0,
+              feedbackCorrect: "太准了！12 ÷ 2 = 6 名小朋友！千万别算成 (16 + 4) ÷ 2 = 10 名哦！",
+              feedbackWrong: "双亏总差是“大亏减小亏”：16 − 4 = 12，再除以每人差 7 − 5 = 2！",
+            },
+            sceneState: {
+              kind: "segment-bar",
+              annotation: "对齐实有苹果：大亏(16) − 小亏(4) = 多需要的 12 个！",
+              rows: [
+                { id: "p1", label: "每人 5 个", color: "blue", parts: 1, partLabel: "实有苹果", extraValue: 4, extraLabel: "缺4", extraState: "faded", visualTotalRatio: 30 / 42 },
+                { id: "p2", label: "每人 7 个", color: "coral", parts: 1, partLabel: "实有苹果", extraValue: 16, extraLabel: "缺16", extraState: "highlighted", visualTotalRatio: 1 },
+              ],
+              diffGuide: { label: "多需 12 个 ÷ 2 = ?", fromRow: 0, toRow: 1, highlight: true },
+            },
+          },
+          {
+            step: 3,
+            tag: "反求苹果数",
+            title: "有 6 名小朋友！每人分 5 个还缺 4 个，实际有多少个苹果？",
+            narration:
+              "注意“缺 4 个”说明手里的苹果比 6 × 5 = 30 个还少 4 个！算一算实际一共有多少个苹果？",
+            activeFormulaIndices: [0, 1],
+            liveStats: [
+              { label: "小朋友人数", value: "6 名", tone: "teal" },
+              { label: "实际苹果数", value: "?", tone: "coral" },
+            ],
+            checkpoint: {
+              question: "6 名小朋友，每人分 5 个还缺 4 个，一共有多少个苹果？",
+              options: ["26 个", "30 个", "34 个"],
+              correctIndex: 0,
+              feedbackCorrect: "全对！6 × 5 − 4 = 26 个！",
+              feedbackWrong: "每人 5 个需要 30 个，现在“还缺 4 个”，所以要比 30 少 4 个哦！",
+            },
+            sceneState: {
+              kind: "segment-bar",
+              annotation: "6 × 5 = 30 个，还缺 4 个 → 实有 30 − 4 = ?",
+              rows: [
+                { id: "need", label: "每人 5 个需 30", color: "blue", parts: 6, partLabel: "5", visualTotalRatio: 1 },
+              ],
+            },
+          },
+          {
+            step: 4,
+            tag: "用方案二验算",
+            title: "代入第二种方案验算：6 × 7 = 42，42 − 26 = 16 个！",
+            narration:
+              "6 名小朋友每人分 7 个需要 42 个，手里有 26 个，正好还缺 42 − 26 = 16 个，双方案严丝合缝！",
+            activeFormulaIndices: [0, 1, 2],
+            liveStats: [
+              { label: "小朋友人数", value: "6 名", tone: "teal" },
+              { label: "苹果总数", value: "26 个 ✓", tone: "coral" },
+            ],
+            sceneState: {
+              kind: "segment-bar",
+              annotation: "双方案验算：6×5−4 = 26，6×7−16 = 26 ✓",
+              rows: [
+                { id: "a", label: "实有 26 个", color: "teal", parts: 1, partLabel: "26 个苹果", visualTotalRatio: 26 / 42 },
+                { id: "b", label: "每人 7 个需 42", color: "coral", parts: 1, partLabel: "26", extraValue: 16, extraLabel: "缺16", extraState: "faded", visualTotalRatio: 1 },
+              ],
+            },
+          },
+          {
+            step: 5,
+            tag: "总结口诀",
+            title: "揭晓答案：共有 6 名小朋友，26 个苹果！",
+            narration:
+              "盈亏三兄弟终于团圆啦：一盈一亏相加，双盈相减，双亏也是相减！",
+            tipTitle: "盈亏三态总口诀",
+            tipBody: "一盈一亏（盈+亏），双盈（大盈−小盈），双亏（大亏−小亏）；统统除以两次分配差！",
+            activeFormulaIndices: [0, 1, 2],
+            liveStats: [
+              { label: "人数", value: "6 名", tone: "teal" },
+              { label: "苹果数", value: "26 个", tone: "coral" },
+            ],
+            sceneState: {
+              kind: "segment-bar",
+              annotation: "(16 − 4) ÷ (7 − 5) = 6 名，共 26 个苹果 ✓",
+              rows: [
+                { id: "res", label: "实有 26 个", color: "teal", parts: 1, partLabel: "6 名小朋友 · 26 个苹果", visualTotalRatio: 1 },
+              ],
+              totalBrace: { label: "26 个苹果 ✓", state: "solved" },
+            },
+          },
+        ],
+      }),
+    },
   ],
 };

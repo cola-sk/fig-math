@@ -348,6 +348,252 @@ export function BalancePuzzleEngine({
   }
 
   if (scene.mode === "arith-puzzle") {
+    const grid = scene.verticalGrid;
+    if (grid) {
+      const numCols = Math.max(
+        grid.top.length,
+        grid.bottom.length,
+        grid.result.length,
+      );
+      const colW = 64;
+      const totalColsWithOp = numCols + 1;
+      const gridW = totalColsWithOp * colW;
+      const leftX = 380 - gridW / 2;
+      const opCx = leftX + colW / 2;
+      const colCx = (colFromRight: number) =>
+        leftX + (totalColsWithOp - 1 - colFromRight) * colW + colW / 2;
+      const placeLabels = ["个位", "十位", "百位", "千位"];
+      const topY = 152;
+      const botY = 216;
+      const lineY = 252;
+      const resY = 296;
+
+      const renderSlot = (
+        val: string,
+        cx: number,
+        cy: number,
+        isResult: boolean,
+        key: string,
+      ) => {
+        const isBlank = val === "□" || val === "?";
+        const isStar = val === "★";
+        if (isBlank) {
+          const isQuestion = val === "?";
+          return (
+            <g key={key} transform={`translate(${cx}, ${cy})`}>
+              <rect
+                x="-21"
+                y="-21"
+                width="42"
+                height="42"
+                rx="10"
+                fill={
+                  isQuestion
+                    ? "var(--accent-coral-soft)"
+                    : "var(--bg-stage)"
+                }
+                stroke={
+                  isQuestion
+                    ? "var(--accent-coral)"
+                    : "var(--ink-primary)"
+                }
+                strokeWidth="2.4"
+                strokeDasharray={isQuestion ? undefined : "5 3"}
+              />
+              {isQuestion && (
+                <text
+                  x="0"
+                  y="1"
+                  textAnchor="middle"
+                  dominantBaseline="central"
+                  fontSize="24"
+                  fontWeight="900"
+                  fill="var(--accent-coral)"
+                >
+                  ?
+                </text>
+              )}
+            </g>
+          );
+        }
+        return (
+          <text
+            key={key}
+            x={cx}
+            y={cy + 1}
+            textAnchor="middle"
+            dominantBaseline="central"
+            fontFamily={
+              /^[0-9]$/.test(val) ? "var(--font-mono)" : undefined
+            }
+            fontSize={isStar ? "26" : "28"}
+            fontWeight="800"
+            fill={
+              isStar
+                ? "var(--accent-coral)"
+                : isResult
+                  ? "var(--accent-coral)"
+                  : "var(--ink-primary)"
+            }
+          >
+            {val}
+          </text>
+        );
+      };
+
+      const renderRow = (cells: string[], cy: number, isResult: boolean, prefix: string) =>
+        cells.map((val, idx) => {
+          const colFromRight = cells.length - 1 - idx;
+          return renderSlot(val, colCx(colFromRight), cy, isResult, `${prefix}-${idx}`);
+        });
+
+      return (
+        <StageFrame ariaLabel="算式谜推理舞台">
+          {scene.annotation && (
+            <motion.g initial={{ opacity: 0 }} animate={{ opacity: 1 }}>
+              <rect
+                x="90"
+                y="20"
+                width="580"
+                height="36"
+                rx="12"
+                fill="var(--bg-surface)"
+                stroke="var(--border-strong)"
+              />
+              <text
+                x="380"
+                y="43"
+                textAnchor="middle"
+                fontSize="14"
+                fontWeight="700"
+                fill="var(--ink-primary)"
+              >
+                {scene.annotation}
+              </text>
+            </motion.g>
+          )}
+
+          <rect
+            x="190"
+            y="78"
+            width="380"
+            height="268"
+            rx="18"
+            fill="var(--bg-surface)"
+            stroke="var(--border-strong)"
+            strokeWidth="2"
+            filter="url(#fig-soft-shadow)"
+          />
+
+          {/* Highlighted place-value column backdrop */}
+          {grid.highlightCol !== undefined && grid.highlightCol < numCols && (
+            <rect
+              x={colCx(grid.highlightCol) - 27}
+              y="90"
+              width="54"
+              height="242"
+              rx="12"
+              fill="var(--accent-teal-soft)"
+              fillOpacity="0.6"
+              stroke="var(--accent-teal)"
+              strokeWidth="1.5"
+              strokeDasharray="5 3"
+            />
+          )}
+
+          {/* Place-value headers (百位 / 十位 / 个位) */}
+          {Array.from({ length: numCols }).map((_, c) => (
+            <text
+              key={`hdr-${c}`}
+              x={colCx(c)}
+              y="108"
+              textAnchor="middle"
+              fontSize="12"
+              fontWeight="700"
+              fill={
+                grid.highlightCol === c
+                  ? "var(--accent-teal)"
+                  : "var(--ink-muted)"
+              }
+            >
+              {placeLabels[c] ?? ""}
+            </text>
+          ))}
+
+          {/* Optional carry / borrow mark */}
+          {grid.carryMark && (
+            <g transform={`translate(${colCx(grid.carryMark.col)}, 124)`}>
+              <rect
+                x="-20"
+                y="-9"
+                width="40"
+                height="18"
+                rx="9"
+                fill="var(--accent-coral)"
+              />
+              <text
+                x="0"
+                y="1"
+                textAnchor="middle"
+                dominantBaseline="central"
+                fontSize="10.5"
+                fontWeight="800"
+                fill="#ffffff"
+              >
+                {grid.carryMark.text}
+              </text>
+            </g>
+          )}
+
+          {/* Top operand */}
+          {renderRow(grid.top, topY, false, "top")}
+
+          {/* Operator */}
+          <text
+            x={opCx}
+            y={botY + 1}
+            textAnchor="middle"
+            dominantBaseline="central"
+            fontSize="28"
+            fontWeight="900"
+            fill="var(--ink-primary)"
+          >
+            {grid.operator}
+          </text>
+
+          {/* Bottom operand */}
+          {renderRow(grid.bottom, botY, false, "bot")}
+
+          {/* Crisp SVG horizontal rule */}
+          <line
+            x1={leftX + 10}
+            y1={lineY}
+            x2={leftX + gridW - 10}
+            y2={lineY}
+            stroke="var(--ink-primary)"
+            strokeWidth="3.2"
+            strokeLinecap="round"
+          />
+
+          {/* Result row */}
+          {renderRow(grid.result, resY, true, "res")}
+
+          {scene.puzzleHint && (
+            <text
+              x="380"
+              y="378"
+              textAnchor="middle"
+              fontSize="14"
+              fontWeight="700"
+              fill="var(--accent-teal)"
+            >
+              {scene.puzzleHint}
+            </text>
+          )}
+        </StageFrame>
+      );
+    }
+
     const lines = scene.puzzleLines ?? [];
     return (
       <StageFrame ariaLabel="算式谜推理舞台">

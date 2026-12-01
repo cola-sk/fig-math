@@ -702,5 +702,281 @@ export const workCoopLesson: MathLesson = {
         };
       },
     },
+    {
+      id: "coop-reverse-solo",
+      modeLabel: "经典变式 · 换问 · 已知合作反求单独时间",
+      bookPart: "A版",
+      tier: "standard",
+      title: "甲乙合作 6 天完工、甲单独 10 天完工：乙单独要几天？",
+      subtitle: "把未知量从“合作天数”换成“乙单独天数”，设公倍数份数后用“合效 − 甲效 = 乙效”！",
+      defaultParams: {},
+      paramDefs: [],
+      build: () => ({
+        problemStatement:
+          "一项工程，甲、乙两队合作需要 6 天完成；如果由甲队单独做，需要 10 天完成。如果由乙队单独做，需要多少天才能完成？",
+        formulas: [
+          { id: "f1", latex: "\\text{设总工程} = \\operatorname{lcm}(6, 10) = 30\\text{（份）}", comment: "把抽象的单位“1”变成整数 30 块积木" },
+          { id: "f2", latex: "\\text{合效} = 30 \\div 6 = 5\\text{（份/天）}，\\quad \\text{甲效} = 30 \\div 10 = 3\\text{（份/天）}", comment: "分别算出合作每天做的份数与甲每天做的份数" },
+          { id: "f3", latex: "\\text{乙效} = 5 - 3 = 2\\text{（份/天）} \\implies \\text{乙独做} = 30 \\div 2 = 15\\text{（天）}", comment: "合效减甲效得乙效，再算总量 ÷ 乙效" },
+        ],
+        steps: [
+          {
+            step: 1,
+            tag: "审题画图",
+            title: "换问法啦！这次已知合作 6 天和甲独做 10 天，反求乙独做几天",
+            narration:
+              "和母题反过来了：题目已经告诉我们“合作 6 天”和“甲独做 10 天”，让你反推乙单独做要几天！先想一想：把这项工程设成多少份整数积木，才能同时被 6 和 10 整除？",
+            activeFormulaIndices: [],
+            liveStats: [
+              { label: "合作 / 甲独做", value: "6 天 / 10 天" },
+              { label: "乙单独天数", value: "?", tone: "coral" },
+            ],
+            sceneState: {
+              kind: "segment-bar",
+              annotation: "原始条件：甲乙合作 6 天完工，甲单独 10 天完工，求乙单独几天",
+              rows: [
+                { id: "coop", label: "甲+乙合作", color: "teal", parts: 1, partLabel: "6 天完工", visualTotalRatio: 1 },
+                { id: "soloA", label: "甲单独做", color: "blue", parts: 1, partLabel: "10 天完工", visualTotalRatio: 1 },
+              ],
+            },
+          },
+          {
+            step: 2,
+            tag: "设份数求效率",
+            title: "设总工程 = 30 份！合效 5 份/天，甲效 3 份/天，那乙效几份/天？",
+            narration:
+              "取 6 和 10 的最小公倍数 30 份作总工程：甲乙合作每天做 30 ÷ 6 = 5 份，甲单独每天做 30 ÷ 10 = 3 份！从“甲+乙 = 5 份”里拿掉甲的 3 份，乙每天做几份？",
+            activeFormulaIndices: [0, 1],
+            liveStats: [
+              { label: "合效 / 甲效", value: "5 份 / 3 份", tone: "teal" },
+              { label: "乙每天效率", value: "?", tone: "coral" },
+            ],
+            checkpoint: {
+              question: "甲乙合作每天做 5 份，甲单独每天做 3 份，乙单独每天做几份？",
+              options: ["1 份", "2 份", "3 份"],
+              correctIndex: 1,
+              feedbackCorrect: "太棒了！5 − 3 = 2 份/天！（换成单位“1”写法就是 1/6 − 1/10 = 1/15）",
+              feedbackWrong: "两人合起来每天 5 份，其中甲贡献 3 份，剩下的就是乙每天的效率：5 − 3！",
+            },
+            sceneState: {
+              kind: "segment-bar",
+              annotation: "总工程 30 份：合作每天 5 份 = 甲每天 3 份 + 乙每天 ? 份",
+              rows: [
+                { id: "effAll", label: "合效 (5份/天)", color: "teal", parts: 5, partLabel: "1份", visualTotalRatio: 1 },
+                { id: "effA", label: "甲效 (3份/天)", color: "blue", parts: 3, partLabel: "1份", visualTotalRatio: 3 / 5 },
+              ],
+              diffGuide: { label: "乙效 = ? 份/天", fromRow: 1, toRow: 0, highlight: true },
+            },
+          },
+          {
+            step: 3,
+            tag: "终局追问",
+            title: "总工程 30 份，乙每天做 2 份，乙单独要做几天？",
+            narration:
+              "现在知道乙每天稳稳完成 2 份，整项工程一共 30 份，由乙一个人做完需要几天？",
+            activeFormulaIndices: [0, 1],
+            liveStats: [
+              { label: "总工程 / 乙效", value: "30 份 / 2 份", tone: "teal" },
+              { label: "乙独做天数", value: "?", tone: "coral" },
+            ],
+            checkpoint: {
+              question: "乙队单独做完这 30 份工程，需要多少天？",
+              options: ["12 天", "15 天", "18 天"],
+              correctIndex: 1,
+              feedbackCorrect: "全对！30 ÷ 2 = 15 天！",
+              feedbackWrong: "用总工程 30 份除以乙每天的 2 份，30 ÷ 2 等于几？",
+            },
+            sceneState: {
+              kind: "segment-bar",
+              annotation: "乙独做天数 = 总量 30 份 ÷ 乙效 2 份/天 = ?",
+              rows: [
+                { id: "tot", label: "总工程 30 份", color: "coral", parts: 5, partLabel: "6份(3天)", visualTotalRatio: 1 },
+              ],
+            },
+          },
+          {
+            step: 4,
+            tag: "衔接单位“1”与验算",
+            title: "验算：甲 1/10 + 乙 1/15 = 5/30 = 1/6，正好 6 天完工！",
+            narration:
+              "把份数翻译成分数：1/6 − 1/10 = 5/30 − 3/30 = 2/30 = 1/15，所以乙独做 15 天！顺算合作 6 天：甲做 6×3 = 18 份，乙做 6×2 = 12 份，18 + 12 = 30 份，严丝合缝！",
+            activeFormulaIndices: [0, 1, 2],
+            liveStats: [
+              { label: "乙独做天数", value: "15 天", tone: "coral" },
+              { label: "6 天合作验算", value: "18+12=30 ✓", tone: "teal" },
+            ],
+            sceneState: {
+              kind: "segment-bar",
+              annotation: "验算：甲 6 天做 18 份 + 乙 6 天做 12 份 = 30 份 ✓",
+              rows: [
+                { id: "a", label: "甲 6 天", color: "blue", parts: 1, partLabel: "18 份", visualTotalRatio: 18 / 30 },
+                { id: "b", label: "乙 6 天", color: "teal", parts: 1, partLabel: "12 份", visualTotalRatio: 12 / 30 },
+              ],
+              totalBrace: { label: "共 30 份 ✓", state: "solved" },
+            },
+          },
+          {
+            step: 5,
+            tag: "总结口诀",
+            title: "揭晓答案：乙队单独做需要 15 天！",
+            narration:
+              "反求单独效率时，同样先设最小公倍数当整数总工程，用“合效 − 已知效 = 未知效”最不容易算错分母！",
+            tipTitle: "工程反求单效口诀",
+            tipBody: "求合作，效率相加；反求单队，合效减已知队效率！先设公倍数份数最稳妥！",
+            activeFormulaIndices: [0, 1, 2],
+            liveStats: [
+              { label: "乙效", value: "2 份/天 (1/15)", tone: "teal" },
+              { label: "乙独做", value: "15 天", tone: "coral" },
+            ],
+            sceneState: {
+              kind: "segment-bar",
+              annotation: "30 ÷ (5 − 3) = 15 天 ✓",
+              rows: [
+                { id: "res", label: "乙独做 15 天", color: "teal", parts: 5, partLabel: "6份", visualTotalRatio: 1 },
+              ],
+              totalBrace: { label: "15 天完工 ✓", state: "solved" },
+            },
+          },
+        ],
+      }),
+    },
+    {
+      id: "alternate-turns",
+      modeLabel: "拓展拔高 · 多过程+跨模型 · 甲乙轮流做工（周期+余数）",
+      bookPart: "B版",
+      tier: "challenge",
+      title: "甲独做 6 天、乙独做 9 天，按“甲 1 天、乙 1 天”轮流几天完工？",
+      subtitle: "把工程问题与周期余数跨界合并！每 2 天打包成 1 轮，千万看清余下的工作轮到谁收尾！",
+      defaultParams: {},
+      paramDefs: [],
+      build: () => ({
+        problemStatement:
+          "一项工程，甲单独做需要 6 天完成，乙单独做需要 9 天完成。现在两人按“甲做 1 天、乙做 1 天、甲做 1 天、乙做 1 天……”的顺序轮流工作，一共需要多少天才能完工？",
+        formulas: [
+          { id: "f1", latex: "\\text{设总工程} = \\operatorname{lcm}(6, 9) = 18\\text{（份）} \\implies \\text{甲 }3\\text{ 份/天，乙 }2\\text{ 份/天}", comment: "把总工程设为 18 份，效率全部变整数" },
+          { id: "f2", latex: "\\text{1 轮（2 天）完成} = 3 + 2 = 5\\text{（份）}，\\quad 18 \\div 5 = 3\\text{（轮）}\\cdots\\cdots 3\\text{（份）}", comment: "先打包 3 个完整 2 天周期（共 6 天完成 15 份）" },
+          { id: "f3", latex: "\\text{剩余 3 份轮到甲，需 } 3 \\div 3 = 1\\text{ 天} \\implies 3 \\times 2 + 1 = 7\\text{（天）}", comment: "剩余 3 份刚好被甲 1 天收官" },
+        ],
+        steps: [
+          {
+            step: 1,
+            tag: "审题画图",
+            title: "不是一起干，而是轮流干！为什么不能直接按平均每天 2.5 份除？",
+            narration:
+              "这次变成了轮流做工：甲独做 6 天、乙独做 9 天，按“甲 1 天、乙 1 天”交替上岗。注意甲快乙慢，最后一天收尾是谁干的，会直接影响总天数！我们先把“甲 1 天 + 乙 1 天”打包成 1 轮（2 天）！",
+            activeFormulaIndices: [],
+            liveStats: [
+              { label: "设总工程", value: "lcm(6,9) = 18 份" },
+              { label: "轮流完工天数", value: "?", tone: "coral" },
+            ],
+            sceneState: {
+              kind: "segment-bar",
+              annotation: "原始条件：甲独做 6 天、乙独做 9 天，按“甲 1 天、乙 1 天”轮流",
+              rows: [
+                { id: "all", label: "总工程 18 份", color: "blue", parts: 1, partLabel: "甲3份/天 · 乙2份/天", visualTotalRatio: 1 },
+              ],
+            },
+          },
+          {
+            step: 2,
+            tag: "打包找整轮",
+            title: "每轮（2 天）完成 3 + 2 = 5 份，18 份能完整跑几轮、余几份？",
+            narration:
+              "设总工程 18 份：甲每天 3 份、乙每天 2 份，所以每轮（2 天）合做 5 份。算算 18 ÷ 5，可以完整跑几轮，还剩下多少份零头？",
+            activeFormulaIndices: [0],
+            liveStats: [
+              { label: "1 轮(2天)", value: "5 份", tone: "teal" },
+              { label: "整轮数 / 余份", value: "? / ?", tone: "coral" },
+            ],
+            checkpoint: {
+              question: "总工程 18 份，每轮（2 天）完成 5 份，能跑满几轮？还剩几份？",
+              options: ["3 轮余 3 份", "3 轮余 2 份", "4 轮余 0 份"],
+              correctIndex: 0,
+              feedbackCorrect: "算得真准！3 轮（3 × 2 = 6 天）一共完成 15 份，还剩 18 − 15 = 3 份！",
+              feedbackWrong: "算带余除法 18 ÷ 5：三五十五，18 − 15 还剩几份？",
+            },
+            sceneState: {
+              kind: "segment-bar",
+              annotation: "把 18 份按每轮 5 份（甲3+乙2）打包，余下 3 份！",
+              rows: [
+                { id: "r1", label: "前 3 轮 (6天)", color: "teal", parts: 3, partLabel: "5份", visualTotalRatio: 15 / 18 },
+                { id: "rem", label: "剩余零头", color: "coral", parts: 1, partLabel: "3 份 (?天)", visualTotalRatio: 3 / 18 },
+              ],
+              totalBrace: { label: "共 18 份", state: "adjusted" },
+            },
+          },
+          {
+            step: 3,
+            tag: "余数收尾",
+            title: "跑完 3 整轮（6 天）后，剩下的 3 份轮到谁上场？共几天？",
+            narration:
+              "每轮都是“甲先乙后”，跑完 3 整轮（第 1~6 天）后，第 7 天正好轮到甲上场！甲每天正好做 3 份，剩下 3 份甲只要 1 天就全部搞定！那么一共需要多少天？",
+            activeFormulaIndices: [0, 1],
+            liveStats: [
+              { label: "3 整轮用时", value: "6 天 (15份)", tone: "teal" },
+              { label: "总共天数", value: "?", tone: "coral" },
+            ],
+            checkpoint: {
+              question: "3 整轮用了 6 天，第 7 天轮到甲把剩下 3 份做完，一共需要多少天？",
+              options: ["6 天", "7 天", "8 天"],
+              correctIndex: 1,
+              feedbackCorrect: "全对！6 + 1 = 7 天！（注意：如果按“乙先甲后”，第 7 天乙只做 2 份，第 8 天还要甲补 1/3 天，顺序不同天数就不同！）",
+              feedbackWrong: "前面 3 轮是 3 × 2 = 6 天，加上甲收尾的第 7 天，一共 6 + 1 = 7 天！",
+            },
+            sceneState: {
+              kind: "segment-bar",
+              annotation: "3 轮(6天)完成 15 份 + 第 7 天甲做 3 份 = 18 份完工！",
+              rows: [
+                { id: "r1", label: "3 整轮 (6天)", color: "blue", parts: 3, partLabel: "5份", visualTotalRatio: 15 / 18 },
+                { id: "r2", label: "第 7 天 (甲)", color: "coral", parts: 1, partLabel: "3份", visualTotalRatio: 3 / 18 },
+              ],
+            },
+          },
+          {
+            step: 4,
+            tag: "逐日清单验算",
+            title: "把 7 天每天的进度排成一列验算！",
+            narration:
+              "第 1 天甲 3、第 2 天乙 2、第 3 天甲 3、第 4 天乙 2、第 5 天甲 3、第 6 天乙 2、第 7 天甲 3 → 甲做了 4 天共 12 份，乙做了 3 天共 6 份，12 + 6 = 18 份，刚好完工！",
+            activeFormulaIndices: [0, 1, 2],
+            liveStats: [
+              { label: "甲 4 天 + 乙 3 天", value: "12 + 6 = 18 ✓", tone: "teal" },
+              { label: "总天数", value: "7 天", tone: "coral" },
+            ],
+            sceneState: {
+              kind: "segment-bar",
+              annotation: "甲 4 天(12份) + 乙 3 天(6份) = 18 份 ✓",
+              rows: [
+                { id: "a", label: "甲做 4 天", color: "blue", parts: 4, partLabel: "3份", visualTotalRatio: 12 / 18 },
+                { id: "b", label: "乙做 3 天", color: "teal", parts: 3, partLabel: "2份", visualTotalRatio: 6 / 18 },
+              ],
+              totalBrace: { label: "共 7 天完工 ✓", state: "solved" },
+            },
+          },
+          {
+            step: 5,
+            tag: "总结口诀",
+            title: "揭晓答案：一共需要 7 天完工！",
+            narration:
+              "轮流做工完美串联了“周期余数线”和“工程份数线”：整轮打包求余数，余数必须逐人实算！",
+            tipTitle: "轮流做工口诀",
+            tipBody: "先设公倍数求效率，一轮打包除总量；整轮乘 2 算天数，余下零头按顺序逐天收尾！（相关母题：二年级周期规律）",
+            activeFormulaIndices: [0, 1, 2],
+            liveStats: [
+              { label: "周期打包", value: "3 轮 (6天) 余 3 份", tone: "teal" },
+              { label: "总用时", value: "7 天", tone: "coral" },
+            ],
+            sceneState: {
+              kind: "segment-bar",
+              annotation: "3 轮(6天) + 甲 1 天 = 7 天 ✓",
+              rows: [
+                { id: "done", label: "7 天完工", color: "teal", parts: 6, partLabel: "3份", visualTotalRatio: 1 },
+              ],
+              totalBrace: { label: "18 份完工 ✓", state: "solved" },
+            },
+          },
+        ],
+      }),
+    },
   ],
 };

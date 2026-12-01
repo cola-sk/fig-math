@@ -33,6 +33,8 @@ export type EngineKind =
   | "segment-bar"
   | "number-line"
   | "geometry-grid"
+  | "area-model"
+  | "grid-path"
   | "well-climb"
   | "venn-set"
   | "count-diagram"
@@ -210,12 +212,22 @@ export interface NumberLineSceneState {
 
 export interface GeometryGridSceneState {
   kind: "geometry-grid";
-  variant: "staircase" | "concave" | "concat";
+  variant: "staircase" | "concave" | "concat" | "tile-cut";
   widthVal: number;
   heightVal: number;
   concaveDepth?: number;
   /** Number of equal squares glued together in "concat" variant */
   concatCount?: number;
+  /** Tile-cut mode spec for GCD/LCM tiling problems */
+  tileSpec?: {
+    mode: "gcd-cut" | "lcm-pack";
+    tileW: number;
+    tileH: number;
+    cols: number;
+    rows: number;
+    showGrid?: boolean;
+    hideResult?: boolean;
+  };
   unit: string;
   /** Normalized 0..1 step progression for edge translation */
   shiftedHorizontal: boolean;
@@ -223,6 +235,57 @@ export interface GeometryGridSceneState {
   highlightInnerEdges: boolean;
   showOuterRect: boolean;
   annotation?: string;
+}
+
+export interface AreaModelSceneState {
+  kind: "area-model";
+  mode:
+    | "cross-road"
+    | "corner-cut"
+    | "pinwheel"
+    | "overlap-area"
+    | "equal-height"
+    | "half-model"
+    | "bird-head"
+    | "butterfly"
+    | "swallowtail";
+  annotation?: string;
+  /** Dimensions or ratios */
+  width?: number;
+  height?: number;
+  cutSize?: number;
+  innerSize?: number;
+  unit?: string;
+  /** True-to-scale ratio segments */
+  ratioA?: [number, number];
+  ratioB?: [number, number];
+  /** Total or known area labels */
+  totalArea?: number;
+  labels?: Record<string, string | undefined>;
+  /** Progressive reveal flags (all false on Step 1!) */
+  shifted?: boolean;
+  showAuxLine?: boolean;
+  showRatios?: boolean;
+  highlightPart?: "none" | "part1" | "part2" | "wings" | "overlap" | "all";
+  revealAreas?: boolean;
+}
+
+export interface GridPathSceneState {
+  kind: "grid-path";
+  mode: "grid" | "stairs";
+  annotation?: string;
+  /** For grid mode */
+  cols?: number;
+  rows?: number;
+  blocked?: Array<[number, number]>;
+  mustPass?: [number, number];
+  revealedNodes?: Record<string, number | "?" | undefined>;
+  focusNode?: [number, number];
+  /** For stairs mode */
+  totalSteps?: number;
+  brokenSteps?: number[];
+  revealedSteps?: Array<number | "?" | null>;
+  focusStep?: number;
 }
 
 export interface WellClimbSceneState {
@@ -307,10 +370,13 @@ export interface VennSetSceneState {
 
 export interface CountDiagramSceneState {
   kind: "count-diagram";
-  mode: "segments" | "angles" | "triangles" | "blocks";
+  mode: "segments" | "angles" | "triangles" | "blocks" | "grid-rect" | "grid-square";
   /** For segments/angles/triangles: number of base units */
   baseCount: number;
   triangleLayers?: number;
+  /** For grid-rect / grid-square: columns and rows */
+  gridCols?: number;
+  gridRows?: number;
   showCountSummary?: boolean;
   /** Which group size is currently highlighted: 1 = single, 2 = 2-unit, etc., 0 = none */
   highlightSpan: number;
@@ -348,11 +414,14 @@ export interface ComboVisualSceneState {
     | "cow-pasture"
     | "beaker-mix"
     | "odd-even"
-    | "pigeonhole";
+    | "pigeonhole"
+    | "remainder-sieve";
   patternCorners?: Array<number | null>;
   patternActiveIndex?: number;
   leftItems?: string[];
   rightItems?: string[];
+  /** Forbidden [leftIdx, rightIdx] pairs in pairing mode */
+  forbiddenPairs?: Array<[number, number]>;
   highlightLeftIdx?: number;
   /** Number of connections/rows to reveal */
   revealedCount?: number;
@@ -441,6 +510,18 @@ export interface ComboVisualSceneState {
     itemName: string;
     hideAnswer?: boolean;
   };
+  /** For Grade 4-5 remainder & Chinese Remainder Theorem sieve visual */
+  remainderSpec?: {
+    conditions: Array<{
+      label: string;
+      divisor: number;
+      remainder: number;
+      candidates: number[];
+      active?: boolean;
+    }>;
+    matchedValue?: number;
+    hideAnswer?: boolean;
+  };
   annotation?: string;
 }
 
@@ -455,6 +536,17 @@ export interface BalancePuzzleSceneState {
   swapRows?: Array<{ left: string; right: string; highlight?: boolean }>;
   /** For arith-puzzle: vertical or horizontal equation boxes */
   puzzleLines?: string[];
+  /** Structured right-aligned column grid for pixel-perfect vertical arithmetic puzzles */
+  verticalGrid?: {
+    operator: "+" | "−" | "×";
+    top: string[];
+    bottom: string[];
+    result: string[];
+    /** 0 = ones (个位), 1 = tens (十位), 2 = hundreds (百位) */
+    highlightCol?: number;
+    /** Optional small carry/borrow badge shown above the highlighted or target column */
+    carryMark?: { col: number; text: string };
+  };
   puzzleHint?: string;
   /** For matchstick: before/after equations or shape note */
   matchBefore?: string;
@@ -597,6 +689,8 @@ export type SceneState =
   | SegmentBarSceneState
   | NumberLineSceneState
   | GeometryGridSceneState
+  | AreaModelSceneState
+  | GridPathSceneState
   | WellClimbSceneState
   | VennSetSceneState
   | CountDiagramSceneState

@@ -48,6 +48,7 @@ export const queueOverlapLesson: MathLesson = {
             before,
             target: "小明",
             after,
+            reverseCount: true,
           },
         });
 
@@ -133,7 +134,7 @@ export const queueOverlapLesson: MathLesson = {
                 " 人",
                 `${rawSum} − 1 = ${total} 人！`,
               ),
-              sceneState: scene(2),
+              sceneState: scene(3),
             },
             {
               tag: "验证与回顾",
@@ -147,7 +148,7 @@ export const queueOverlapLesson: MathLesson = {
                 { label: "小明后面", value: `${after} 人` },
                 { label: "总人数", value: `${total} 人`, tone: "coral" },
               ],
-              sceneState: scene(3),
+              sceneState: scene(4),
             },
           ]),
         };
@@ -185,7 +186,7 @@ export const queueOverlapLesson: MathLesson = {
             between,
             secondTarget: "小红",
             after: 2,
-            hideBetween: phase < 3,
+            hideBetween: phase < 4,
           },
         });
 
@@ -268,12 +269,12 @@ export const queueOverlapLesson: MathLesson = {
                 " 人",
                 `${diff} − 1 = ${between} 人！`,
               ),
-              sceneState: scene(2),
+              sceneState: scene(3),
             },
             {
               tag: "验证与回顾",
               title: `从第 ${pos1 + 1} 个数到第 ${pos2 - 1} 个，一个个数清验算！`,
-              narration: `我们把夹在中间的小伙伴请出来数一遍：第 ${pos1 + 1} 到第 ${pos2 - 1} 个，正好一共有 ${between} 个人！`,
+              narration: `我们拉开中间的帘子，把夹在中间的小伙伴逐个请出来数一遍：第 ${pos1 + 1} 到第 ${pos2 - 1} 个，正好一共有 ${between} 个人！`,
               tipTitle: "之间几人口诀",
               tipBody: "求两人之间有几人，大数减小数再减 1；头尾主角都不算，夹心人数最清晰！",
               activeFormulaIndices: [0, 1],
@@ -281,7 +282,7 @@ export const queueOverlapLesson: MathLesson = {
                 { label: "小明 / 小红", value: `第${pos1} / 第${pos2}` },
                 { label: "之间人数", value: `${between} 人`, tone: "coral" },
               ],
-              sceneState: scene(3),
+              sceneState: scene(4),
             },
           ]),
         };
@@ -429,7 +430,7 @@ export const queueOverlapLesson: MathLesson = {
                 { label: "总排数", value: `${perLine} 排`, tone: "teal" },
                 { label: "方阵总人数", value: `${total} 人`, tone: "coral" },
               ],
-              sceneState: scene(3),
+              sceneState: scene(4),
             },
           ]),
         };
@@ -488,7 +489,7 @@ export const queueOverlapLesson: MathLesson = {
             {
               tag: "审题猜想",
               title: `原方阵每边 ${side} 人，加 1 行和 1 列是不是直接补 ${side} + ${side} 人？`,
-              narration: `上一题算的是方阵总人数，这一题换个问法：原方阵是 ${side} × ${side}，现在外面要加 1 行和 1 列变成新方阵！先别急着答 ${side} + ${side}，看看画布右下角空出来的虚线圆圈——那里缺人不缺人？`,
+              narration: `上一题算的是方阵总人数，这一题换个问法：原方阵是 ${side} × ${side}，现在想在外面再加 1 行和 1 列，变成一个更大的正方形方阵！先直觉猜一猜：只补 ${side} + ${side} 个人，能拼成完整的正方形吗？`,
               activeFormulaIndices: [],
               liveStats: [
                 { label: "原方阵每边", value: `${side} 人` },
@@ -500,7 +501,7 @@ export const queueOverlapLesson: MathLesson = {
             {
               tag: "先补两边",
               title: `在底边补 1 行 ${side} 人、右边补 1 列 ${side} 人，先补了多少人？`,
-              narration: `我们先沿着原来方阵的底边贴上 ${side} 个人，再沿着右边贴上 ${side} 个人。算一算，这两条长条一共先补进了多少名同学？`,
+              narration: `看动画：我们先沿着原方阵底边贴上 ${side} 个人，再沿着右边贴上 ${side} 个人。算一算，这两条长条一共先补进了多少名同学？`,
               activeFormulaIndices: [],
               liveStats: [
                 { label: "底边新行", value: `${side} 人` },
@@ -518,7 +519,7 @@ export const queueOverlapLesson: MathLesson = {
             {
               tag: "发现交角",
               title: "快看右下角！只补两条长条，新方阵完整吗？",
-              narration: `点一下「点亮新增的行、列与交角」仔细瞧：补完 ${side} 人长条和 ${side} 人竖条后，右下角凹进去了一小块！要想变成完整的正方形方阵，交角处还要补几个人？`,
+              narration: `底边 ${side} 人和右边 ${side} 人都站好了，但右下角凹进去了一块！要想变成完整的正方形方阵，右下角虚线圆圈那里还要补几个人？`,
               activeFormulaIndices: [0],
               liveStats: [
                 { label: "行与列两条", value: `${twoEdges} 人`, tone: "teal" },
@@ -529,14 +530,14 @@ export const queueOverlapLesson: MathLesson = {
                 options: ["还差 1 个人", "已经齐了，差 0 个人", "还差 2 个人"],
                 correctIndex: 0,
                 feedbackCorrect: "火眼金睛！行和列交叉的右下角正好缺 1 个红衣服的「交角人」！",
-                feedbackWrong: "看看画布右下角红色标记「交角 +1」的地方，那里正好空着 1 个位置哦！",
+                feedbackWrong: "看看画布右下角凹进去的虚线位置，那里正好空着 1 个位置哦！",
               },
               sceneState: scene(2),
             },
             {
               tag: "合算总补",
               title: `底边 ${side} 人 + 右边 ${side} 人 + 右下交角 1 人，共需增加几人？`,
-              narration: `把两条长条的 ${twoEdges} 人和右下角那 1 个交角人合起来，算一算一共需要增加多少名同学？`,
+              narration: `把红衣服的「交角人」补进右下角，新正方形瞬间完整啦！把两条长条的 ${twoEdges} 人和右下角那 1 个交角人合起来，算一算一共需要增加多少名同学？`,
               activeFormulaIndices: [0],
               liveStats: [
                 { label: "行和列两条", value: `${twoEdges} 人`, tone: "teal" },
@@ -549,7 +550,7 @@ export const queueOverlapLesson: MathLesson = {
                 " 人",
                 `${twoEdges} + 1 = ${added} 人！`,
               ),
-              sceneState: scene(2),
+              sceneState: scene(3),
             },
             {
               tag: "验算与口诀",
@@ -563,7 +564,7 @@ export const queueOverlapLesson: MathLesson = {
                 { label: "新方阵总数", value: `${newSide * newSide} 人`, tone: "teal" },
                 { label: "需增加人数", value: `${added} 人`, tone: "coral" },
               ],
-              sceneState: scene(3),
+              sceneState: scene(4),
             },
           ]),
         };
@@ -642,7 +643,7 @@ export const queueOverlapLesson: MathLesson = {
             {
               tag: "算最外层",
               title: `最外层每边 ${outerSide} 人，去掉重复的 4 个角，这一圈有几人？`,
-              narration: `4 条边直接乘是 ${outerSide} × 4 = ${outerSide * 4}，但红衣服的 4 个角同时站在两条边上、多算了 4 次！也可以每条边只管自己一头的角（${outerSide} − 1 = ${outerSide - 1} 人）再乘 4。算一算最外层一圈共有多少人？`,
+              narration: `看风车 4 边分组动画！如果直接算 ${outerSide} × 4 = ${outerSide * 4}，红衣服的 4 个角会被重复数两次；像风车一样让每条边只管自己一头的角（每组 ${outerSide} − 1 = ${outerSide - 1} 人），4 组正好不重不漏！算一算最外层一圈共有多少人？`,
               activeFormulaIndices: [],
               liveStats: [
                 { label: "最外层每边", value: `${outerSide} 人` },
@@ -660,7 +661,7 @@ export const queueOverlapLesson: MathLesson = {
             {
               tag: "找内层每边",
               title: `往里缩 1 层变成内圈，内圈每条边比最外层少几人？`,
-              narration: `点一点画布上方「点亮空心方阵各层」！看绿色的内圈：左边缩进 1 格，右边也缩进 1 格！所以内圈每条边站的人数比最外层的 ${outerSide} 人少 2 人，内层每边站几人？`,
+              narration: `外层已经被「剥开」变淡啦！看里面亮起来的内圈：左边缩进 1 格，右边也缩进 1 格！所以内圈每条边站的人数比最外层的 ${outerSide} 人少 2 人，内层每边站几人？`,
               activeFormulaIndices: [0],
               liveStats: [
                 { label: "最外层人数", value: `${outerCount} 人`, tone: "teal" },
@@ -691,12 +692,12 @@ export const queueOverlapLesson: MathLesson = {
                 " 人",
                 `${outerCount} + ${innerCount} = ${total} 人！`,
               ),
-              sceneState: scene(2),
+              sceneState: scene(3),
             },
             {
               tag: "验算与口诀",
               title: `用「大实心 − 中间空心」再验算一遍！`,
-              narration: `如果把中间空着的 ${outerSide - 4} × ${outerSide - 4} = ${(outerSide - 4) * (outerSide - 4)} 个位置补满，整个大正方形有 ${outerSide} × ${outerSide} = ${outerSide * outerSide} 人；减掉中间空心的 ${(outerSide - 4) * (outerSide - 4)} 人，正好也是 ${total} 人！`,
+              narration: `看中间空心区浮现的虚线小人：如果把中间空着的 ${outerSide - 4} × ${outerSide - 4} = ${(outerSide - 4) * (outerSide - 4)} 个位置补满，整个大正方形有 ${outerSide} × ${outerSide} = ${outerSide * outerSide} 人；减掉中间空心的 ${(outerSide - 4) * (outerSide - 4)} 人，正好也是 ${total} 人！`,
               tipTitle: "空心方阵黄金口诀",
               tipBody: "一圈人数 = (每边 − 1) × 4；往里缩一层，每边少 2、一圈少 8！相关母题：容斥原理（四角重复）。",
               activeFormulaIndices: [0, 1, 2],
@@ -705,7 +706,7 @@ export const queueOverlapLesson: MathLesson = {
                 { label: "相邻两层相差", value: "8 人", tone: "teal" },
                 { label: "空心方阵总数", value: `${total} 人`, tone: "coral" },
               ],
-              sceneState: scene(3),
+              sceneState: scene(4),
             },
           ]),
         };

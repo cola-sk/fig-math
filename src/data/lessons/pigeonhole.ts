@@ -532,5 +532,370 @@ export const pigeonholeLesson: MathLesson = {
         };
       },
     },
+    {
+      id: "left-right-gloves",
+      modeLabel: "经典变式 · 藏条件 · 左右手套配对（区分左右手）",
+      bookPart: "A版",
+      tier: "standard",
+      title: "红蓝手套各 5 副：闭眼至少摸几只才能保证凑成 1 副同色配对？",
+      subtitle: "手套分左右！和袜子完全不同——最倒霉时能把所有左手套全摸完还配不成一对！",
+      defaultParams: {},
+      paramDefs: [],
+      build: () => ({
+        problemStatement:
+          "盒子里有红、蓝两种颜色的手套各 5 副（即左红 5 只、右红 5 只、左蓝 5 只、右蓝 5 只，共 20 只），手套区分左右手。闭着眼睛摸，至少摸出多少只，才能保证凑成 1 副同色且左右配对的手套？",
+        formulas: [
+          { id: "f1", latex: "\\text{最不利情况} = 5\\text{（左红）} + 5\\text{（左蓝）} = 10\\text{（只）}", comment: "把全部 10 只左手套全摸光，一只右手套都没有！" },
+          { id: "f2", latex: "\\text{至少摸出} = 10 + 1 = 11\\text{（只）}", comment: "第 11 只必然是右手套，无论红蓝都能立刻配成 1 副！" },
+        ],
+        steps: [
+          {
+            step: 1,
+            tag: "审题避坑",
+            title: "如果是袜子只要摸 3 只！手套为什么不能只摸 3 只？",
+            narration:
+              "袜子不分左右脚，摸 3 只必有 2 只同色；但手套要戴在左手和右手上！就算你摸出 5 只红色手套，万一全都是左手套，能戴着出门吗？这就是今天的大陷阱！",
+            activeFormulaIndices: [],
+            liveStats: [
+              { label: "盒内手套", value: "左红5、右红5、左蓝5、右蓝5" },
+              { label: "至少摸几只", value: "?", tone: "coral" },
+            ],
+            sceneState: {
+              kind: "combo-visual",
+              mode: "pigeonhole",
+              annotation: "原始条件：红蓝各 5 副（共 20 只），手套区分左右手！",
+              pigeonholeSpec: {
+                boxes: [
+                  { label: "左手(红5+蓝5)", color: "coral" },
+                  { label: "右手(红5+蓝5)", color: "teal" },
+                ],
+                targetSame: 1,
+                placedCount: 0,
+                phase: "observe",
+                itemName: "只手套",
+                hideAnswer: true,
+              },
+            },
+          },
+          {
+            step: 2,
+            tag: "构造最不利情况",
+            title: "倒霉蛋上线！最多能摸出多少只手套，依然凑不成 1 副？",
+            narration:
+              "想让倒霉蛋一直配不成对，办法太狠了——每次伸手摸出来的全都是左手套！先把 5 只左红全摸完，再把 5 只左蓝也全摸完！这时手里攥着几只手套了，居然还没凑成 1 副？",
+            activeFormulaIndices: [],
+            liveStats: [
+              { label: "全部左手套", value: "5 左红 + 5 左蓝", tone: "coral" },
+              { label: "最不利上限", value: "?", tone: "coral" },
+            ],
+            checkpoint: {
+              question: "在凑不成 1 副配对手套的前提下，最多能摸出几只手套？",
+              options: ["2 只", "6 只", "10 只"],
+              correctIndex: 2,
+              feedbackCorrect: "火眼金睛！把 10 只左手套全摸光（5左红+5左蓝），依然配不成 1 副！",
+              feedbackWrong: "别只摸 1 只左红和 1 只左蓝就停哦，只要摸的都是左手套，把全部 10 只左手全摸完都配不成对！",
+            },
+            sceneState: {
+              kind: "combo-visual",
+              mode: "pigeonhole",
+              annotation: "最不利情况：把 5 只左红 + 5 只左蓝（共 10 只）全部摸完！",
+              pigeonholeSpec: {
+                boxes: [
+                  { label: "左红(5)", color: "coral" },
+                  { label: "左蓝(5)", color: "blue" },
+                  { label: "右手(0)", color: "teal" },
+                ],
+                targetSame: 6,
+                placedCount: 10,
+                phase: "worst-case",
+                itemName: "只手套",
+                hideAnswer: true,
+              },
+            },
+          },
+          {
+            step: 3,
+            tag: "临门一脚 +1",
+            title: "盒子里左手套全被摸空了！再摸第 11 只会发生什么？",
+            narration:
+              "此时盒子里剩下的全都是右手套（5 只右红、5 只右蓝）！再摸 1 只，不管摸到右红还是右蓝，手里左红、左蓝早就全都有了，立刻配成 1 副同色左右配对的手套！所以至少摸几只？",
+            activeFormulaIndices: [0],
+            liveStats: [
+              { label: "最不利上限", value: "10 只", tone: "teal" },
+              { label: "至少摸出", value: "?", tone: "coral" },
+            ],
+            checkpoint: {
+              question: "至少摸出多少只手套，才能保证凑成 1 副同色且左右配对的手套？",
+              options: ["11 只", "12 只", "16 只"],
+              correctIndex: 0,
+              feedbackCorrect: "全对！10 + 1 = 11 只！（只要手里红蓝左手全齐，任意 1 只右手立刻配对！）",
+              feedbackWrong: "最不利摸完 10 只左手套后，盒子里全是右手套了，只需再加 1 只！",
+            },
+            sceneState: {
+              kind: "combo-visual",
+              mode: "pigeonhole",
+              annotation: "最不利 10 只全左手 + 第 11 只必为右手 → 立刻配对！",
+              pigeonholeSpec: {
+                boxes: [
+                  { label: "左红(满)", color: "coral" },
+                  { label: "左蓝(满)", color: "blue" },
+                  { label: "右手(+1!)", color: "teal" },
+                ],
+                targetSame: 1,
+                placedCount: 11,
+                phase: "guarantee",
+                itemName: "只手套",
+                hideAnswer: true,
+              },
+            },
+          },
+          {
+            step: 4,
+            tag: "反例检验",
+            title: "验证极限：摸 10 只确实可能失败，摸 11 只万无一失！",
+            narration:
+              "如果只摸 10 只，可能全是左手套（失败）；一旦摸到 11 只，因为左手套最多只有 10 只，哪怕换一种摸法（比如 5 左红 + 5 右蓝，也才 10 只！），第 11 只要么是右红（配左红），要么是左蓝（配右蓝），无论怎么摸都必定成对！",
+            activeFormulaIndices: [0, 1],
+            liveStats: [
+              { label: "10 只反例", value: "全摸左手失败", tone: "blue" },
+              { label: "保证成功", value: "11 只 ✓", tone: "coral" },
+            ],
+            sceneState: {
+              kind: "combo-visual",
+              mode: "pigeonhole",
+              annotation: "10 只可能全左手失败，11 只无论如何必配对 ✓",
+              pigeonholeSpec: {
+                boxes: [
+                  { label: "左手组", color: "coral" },
+                  { label: "右手组", color: "teal" },
+                ],
+                targetSame: 1,
+                placedCount: 11,
+                phase: "guarantee",
+                itemName: "只手套",
+                hideAnswer: false,
+              },
+            },
+          },
+          {
+            step: 5,
+            tag: "总结口诀",
+            title: "揭晓答案：至少要摸出 11 只手套！",
+            narration:
+              "以后区分“袜子题”和“手套题”：袜子不分左右看颜色种数 + 1，手套分左右看全部单边总数 + 1！",
+            tipTitle: "袜子 vs 手套最不利口诀",
+            tipBody: "袜子不分左右，最不利 = 颜色种数；手套区分左右，最不利 = 摸光全部左手 + 1！",
+            activeFormulaIndices: [0, 1],
+            liveStats: [
+              { label: "全部左手", value: "10 只", tone: "teal" },
+              { label: "至少摸出", value: "11 只", tone: "coral" },
+            ],
+            sceneState: {
+              kind: "combo-visual",
+              mode: "pigeonhole",
+              annotation: "5 + 5 + 1 = 11 只手套 ✓",
+              pigeonholeSpec: {
+                boxes: [
+                  { label: "左红/左蓝", color: "coral" },
+                  { label: "任意右手", color: "teal" },
+                ],
+                targetSame: 1,
+                placedCount: 11,
+                phase: "guarantee",
+                itemName: "只手套",
+                hideAnswer: false,
+              },
+            },
+          },
+        ],
+      }),
+    },
+    {
+      id: "remainder-drawers",
+      modeLabel: "拓展拔高 · 跨模型 · 按余数造抽屉（保证两数差是 5 的倍数）",
+      bookPart: "B版",
+      tier: "challenge",
+      title: "任意写自然数：至少写几个，才能保证有两个数的差是 5 的倍数？",
+      subtitle: "题目里根本没画抽屉！自己动手按“除以 5 的余数”造出 5 个隐形抽屉，一秒通关！",
+      defaultParams: {},
+      paramDefs: [],
+      build: () => ({
+        problemStatement:
+          "任意写出若干个不同的自然数。至少要写出多少个自然数，才能保证其中一定有两个数的差是 5 的倍数？",
+        formulas: [
+          { id: "f1", latex: "\\text{任何自然数除以 5，余数只能是 } 0,\\ 1,\\ 2,\\ 3,\\ 4\\text{（共 5 个抽屉）}", comment: "把“除以 5 的余数”当成 5 个抽屉" },
+          { id: "f2", latex: "\\text{同余两数相减，余数抵消，差必为 5 的倍数}", comment: "只要两个数落进同一个余数抽屉，差一定能被 5 整除" },
+          { id: "f3", latex: "\\text{至少写} = 5 + 1 = 6\\text{（个）}", comment: "最不利每个抽屉各放 1 个，第 6 个必然撞抽屉" },
+        ],
+        steps: [
+          {
+            step: 1,
+            tag: "审题造抽屉",
+            title: "题里既没球也没盒子！抽屉藏在哪里？",
+            narration:
+              "这道数论与抽屉原理的跨界压轴题没有给你现成盒子，要靠我们自己“造抽屉”！先想一想：什么样的两个数相减，差一定是 5 的倍数？比如 12 − 7 = 5，23 − 13 = 10，它们除以 5 的余数有什么秘密？",
+            activeFormulaIndices: [],
+            liveStats: [
+              { label: "目标条件", value: "两数差是 5 的倍数" },
+              { label: "至少写几个数", value: "?", tone: "coral" },
+            ],
+            sceneState: {
+              kind: "combo-visual",
+              mode: "pigeonhole",
+              annotation: "原始条件：任意写自然数，保证有两数之差是 5 的倍数",
+              pigeonholeSpec: {
+                boxes: [
+                  { label: "余 0", color: "coral" },
+                  { label: "余 1", color: "teal" },
+                  { label: "余 2", color: "blue" },
+                  { label: "余 3 / 4", color: "amber" },
+                ],
+                targetSame: 2,
+                placedCount: 0,
+                phase: "observe",
+                itemName: "个自然数",
+                hideAnswer: true,
+              },
+            },
+          },
+          {
+            step: 2,
+            tag: "数清余数抽屉",
+            title: "任何自然数除以 5，余数一共有几种可能？",
+            narration:
+              "只要两个数除以 5 的余数相同（比如都余 2：12 和 7），一相减余数 2 − 2 = 0 抵消，差一定是 5 的倍数！那么一个自然数除以 5，所有可能的余数是 0、1、2、3、4，一共造出了几个抽屉？",
+            activeFormulaIndices: [0],
+            liveStats: [
+              { label: "余数种类", value: "0, 1, 2, 3, 4", tone: "teal" },
+              { label: "抽屉总数", value: "?", tone: "coral" },
+            ],
+            checkpoint: {
+              question: "按“除以 5 的余数”分类，一共可以造出多少个抽屉？",
+              options: ["4 个（余 1~4）", "5 个（余 0~4）", "6 个（余 0~5）"],
+              correctIndex: 1,
+              feedbackCorrect: "太清醒了！整除（余 0）也是 1 个抽屉，加上余 1、2、3、4，正好 5 个抽屉！",
+              feedbackWrong: "别漏掉“整除即余 0”这个抽屉哦，0、1、2、3、4 一共几个？",
+            },
+            sceneState: {
+              kind: "combo-visual",
+              mode: "pigeonhole",
+              annotation: "按 ÷5 的余数造出 5 个抽屉：余0、余1、余2、余3、余4！",
+              pigeonholeSpec: {
+                boxes: [
+                  { label: "余 0", color: "coral" },
+                  { label: "余 1", color: "teal" },
+                  { label: "余 2", color: "blue" },
+                  { label: "余 3/4 (2个)", color: "amber" },
+                ],
+                targetSame: 2,
+                placedCount: 4,
+                phase: "worst-case",
+                itemName: "个数",
+                hideAnswer: true,
+              },
+            },
+          },
+          {
+            step: 3,
+            tag: "最不利 +1",
+            title: "5 个余数抽屉，最不利各放 1 个，再写第几个必然撞抽屉？",
+            narration:
+              "如果只写 5 个数，我可以故意写 5、6、7、8、9（余数分别是 0、1、2、3、4），任意两个数相减都不是 5 的倍数！但如果再多写 1 个数，它必然落进这 5 个抽屉之一！至少写几个数？",
+            activeFormulaIndices: [0, 1],
+            liveStats: [
+              { label: "余数抽屉数", value: "5 个", tone: "teal" },
+              { label: "至少写个数", value: "?", tone: "coral" },
+            ],
+            checkpoint: {
+              question: "至少要写出多少个自然数，才能保证一定有两个数的差是 5 的倍数？",
+              options: ["5 个", "6 个", "10 个"],
+              correctIndex: 1,
+              feedbackCorrect: "全对！5 + 1 = 6 个！第 6 个数必定和前面某个数余数相同，相减必是 5 的倍数！",
+              feedbackWrong: "一共有 5 个余数抽屉，最不利每个抽屉放 1 个共 5 个，再加 1 个必然撞车！",
+            },
+            sceneState: {
+              kind: "combo-visual",
+              mode: "pigeonhole",
+              annotation: "5 个余数抽屉 + 1 = 至少写 6 个数！",
+              pigeonholeSpec: {
+                boxes: [
+                  { label: "余 0", color: "coral" },
+                  { label: "余 1", color: "teal" },
+                  { label: "余 2", color: "blue" },
+                  { label: "余 3/4", color: "amber" },
+                ],
+                targetSame: 2,
+                placedCount: 5,
+                phase: "guarantee",
+                itemName: "个数",
+                hideAnswer: true,
+              },
+            },
+          },
+          {
+            step: 4,
+            tag: "举例验证",
+            title: "随便挑 6 个数试试：比如 10, 11, 12, 13, 14, 27 → 27 − 12 = 15！",
+            narration:
+              "前 5 个数占满了余 0、1、2、3、4；第 6 个数 27 除以 5 余 2，立刻和 12（也余 2）撞进同一个“余 2”抽屉，27 − 12 = 15，正是 5 的倍数！换成任何 6 个数都逃不掉！",
+            activeFormulaIndices: [0, 1, 2],
+            liveStats: [
+              { label: "反例(5个)", value: "10,11,12,13,14", tone: "blue" },
+              { label: "保证成立", value: "6 个 ✓", tone: "coral" },
+            ],
+            sceneState: {
+              kind: "combo-visual",
+              mode: "pigeonhole",
+              annotation: "6 个数放进 5 个余数抽屉，必有两个同余，差为 5 的倍数 ✓",
+              pigeonholeSpec: {
+                boxes: [
+                  { label: "余 0", color: "coral" },
+                  { label: "余 1", color: "teal" },
+                  { label: "余 2 (撞!)", color: "blue" },
+                  { label: "余 3/4", color: "amber" },
+                ],
+                targetSame: 2,
+                placedCount: 6,
+                phase: "guarantee",
+                itemName: "个数",
+                hideAnswer: false,
+              },
+            },
+          },
+          {
+            step: 5,
+            tag: "总结口诀",
+            title: "揭晓答案：至少要写出 6 个自然数！",
+            narration:
+              "“按余数造抽屉”把抽屉原理和数论余数完美串在一起：想保证差是 n 的倍数，至少要写 n + 1 个数！",
+            tipTitle: "余数造抽屉口诀",
+            tipBody: "两数差是 n 的倍数 ⇔ 除以 n 余数相同！除以 n 有 n 个余数抽屉，至少写 n + 1 个数！（相关母题：五年级余数与同余）",
+            activeFormulaIndices: [0, 1, 2],
+            liveStats: [
+              { label: "余数抽屉", value: "5 个 (余0~4)", tone: "teal" },
+              { label: "至少写数", value: "6 个", tone: "coral" },
+            ],
+            sceneState: {
+              kind: "combo-visual",
+              mode: "pigeonhole",
+              annotation: "5 个余数抽屉 + 1 = 6 个数 ✓",
+              pigeonholeSpec: {
+                boxes: [
+                  { label: "余 0", color: "coral" },
+                  { label: "余 1", color: "teal" },
+                  { label: "余 2", color: "blue" },
+                  { label: "余 3/4", color: "amber" },
+                ],
+                targetSame: 2,
+                placedCount: 6,
+                phase: "guarantee",
+                itemName: "个数",
+                hideAnswer: false,
+              },
+            },
+          },
+        ],
+      }),
+    },
   ],
 };

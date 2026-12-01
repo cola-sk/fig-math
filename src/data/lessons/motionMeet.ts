@@ -619,5 +619,313 @@ export const motionMeetLesson: MathLesson = {
         };
       },
     },
+    {
+      id: "circular-track-meet-chase",
+      modeLabel: "经典变式 · 多过程 · 环形跑道相遇与追及",
+      bookPart: "A版",
+      tier: "standard",
+      title: "400 米环形跑道同地出发：背向相遇 vs 同向追及",
+      subtitle: "把直跑道首尾弯成一圈！背向跑合走 1 圈相遇，同向跑快者多跑 1 圈套圈追上！",
+      defaultParams: {},
+      paramDefs: [],
+      build: () => ({
+        problemStatement:
+          "环形跑道一圈长 400 米，甲每秒跑 6 米，乙每秒跑 4 米，两人同时从同一起点出发。（1）如果背向而跑，多少秒后第一次相遇？（2）如果同向而跑，多少秒后甲第一次追上乙？",
+        formulas: [
+          { id: "f1", latex: "\\text{背向相遇时间} = 400 \\div (6 + 4) = 40\\text{（秒）}", comment: "背向跑合走 1 圈：周长 ÷ 速度和" },
+          { id: "f2", latex: "\\text{同向追及时间} = 400 \\div (6 - 4) = 200\\text{（秒）}", comment: "同向套圈多跑 1 圈：周长 ÷ 速度差" },
+        ],
+        steps: [
+          {
+            step: 1,
+            tag: "审题画图",
+            title: "两人站在同一起点！在环形跑道上怎么还会“相遇”和“追上”？",
+            narration:
+              "和直线跑道不同，环形跑道首尾相连！两人同时站在同一起点：背向跑时一左一右绕圈迎面撞上，合起来正好跑满 1 圈（400 米）；同向跑时甲比乙快，要整整多跑 1 圈才能从背后套圈追上乙！",
+            activeFormulaIndices: [],
+            liveStats: [
+              { label: "跑道一圈", value: "400 米" },
+              { label: "相遇 / 追及", value: "? / ?", tone: "coral" },
+            ],
+            sceneState: {
+              kind: "number-line",
+              layout: "circle",
+              totalLength: 400,
+              unitLabel: "米",
+              annotation: "原始条件：400 米环形跑道，甲 6 米/秒、乙 4 米/秒同地出发",
+              actors: [
+                { id: "a", name: "甲(6m/s)", posRatio: 0, color: "coral", speedLabel: "6m/s", direction: "right" },
+                { id: "b", name: "乙(4m/s)", posRatio: 0, color: "teal", speedLabel: "4m/s", direction: "left" },
+              ],
+            },
+          },
+          {
+            step: 2,
+            tag: "第一问：背向相遇",
+            title: "背向而跑合走 1 圈（400 米），速度和是 10 米/秒，几秒相遇？",
+            narration:
+              "把环形跑道从起点剪开拉直，背向跑就秒变直线相向相遇！两人每秒合跑 6 + 4 = 10 米，合跑完 400 米需要几秒？",
+            activeFormulaIndices: [],
+            liveStats: [
+              { label: "速度和", value: "6 + 4 = 10 米/秒", tone: "teal" },
+              { label: "首次相遇时间", value: "?", tone: "coral" },
+            ],
+            checkpoint: {
+              question: "背向而跑，多少秒后两人第一次相遇？",
+              options: ["30 秒", "40 秒", "50 秒"],
+              correctIndex: 1,
+              feedbackCorrect: "答对了！400 ÷ (6 + 4) = 40 秒！相遇时甲跑了 240 米，乙跑了 160 米！",
+              feedbackWrong: "合走 1 圈 400 米，每秒合走 10 米，400 ÷ 10 是多少秒？",
+            },
+            sceneState: {
+              kind: "number-line",
+              layout: "circle",
+              totalLength: 400,
+              unitLabel: "米",
+              annotation: "背向跑：合走 1 圈 400 米，用时 = 400 ÷ (6 + 4) = ?",
+              actors: [
+                { id: "a", name: "甲", posRatio: 0.6, color: "coral", speedLabel: "240m", direction: "right" },
+                { id: "b", name: "乙", posRatio: 0.6, color: "teal", speedLabel: "160m", direction: "left" },
+              ],
+            },
+          },
+          {
+            step: 3,
+            tag: "第二问：同向套圈追及",
+            title: "改成同向跑！甲必须比乙多跑整整 1 圈（400 米）才能追上！",
+            narration:
+              "同向出发时，甲每秒比乙多跑 6 − 4 = 2 米。要想从背后重新追上乙（俗称“套圈”），甲必须把领先距离拉大到整整 1 圈 400 米！需要多少秒？",
+            activeFormulaIndices: [0],
+            liveStats: [
+              { label: "速度差", value: "6 − 4 = 2 米/秒", tone: "teal" },
+              { label: "首次追及时间", value: "?", tone: "coral" },
+            ],
+            checkpoint: {
+              question: "同向而跑，甲第一次追上乙需要多少秒？",
+              options: ["100 秒", "200 秒", "400 秒"],
+              correctIndex: 1,
+              feedbackCorrect: "全对！400 ÷ (6 − 4) = 200 秒！",
+              feedbackWrong: "甲每秒只比乙多跑 2 米，要多跑出 400 米，算一算 400 ÷ 2！",
+            },
+            sceneState: {
+              kind: "number-line",
+              layout: "circle",
+              totalLength: 400,
+              unitLabel: "米",
+              annotation: "同向套圈：甲比乙多跑 1 圈 400 米 → 400 ÷ (6 − 4) = ?",
+              actors: [
+                { id: "a", name: "甲(快)", posRatio: 0.25, color: "coral", speedLabel: "多跑1圈", direction: "right" },
+                { id: "b", name: "乙(慢)", posRatio: 0.25, color: "teal", speedLabel: "被套圈", direction: "right" },
+              ],
+            },
+          },
+          {
+            step: 4,
+            tag: "路程验算",
+            title: "验算同向追及：200 秒时甲跑了 3 圈、乙跑了 2 圈！",
+            narration:
+              "200 秒内，甲跑了 6 × 200 = 1200 米（正好 3 圈），乙跑了 4 × 200 = 800 米（正好 2 圈），甲比乙不多不少正好快了 1 圈，两人又回到起点撞了个满怀！",
+            activeFormulaIndices: [0, 1],
+            liveStats: [
+              { label: "背向相遇", value: "40 秒", tone: "teal" },
+              { label: "同向追及", value: "200 秒", tone: "coral" },
+            ],
+            sceneState: {
+              kind: "number-line",
+              layout: "circle",
+              totalLength: 400,
+              unitLabel: "米",
+              annotation: "验算：200 秒甲跑 3 圈(1200m)、乙跑 2 圈(800m)，正好差 1 圈 ✓",
+              actors: [
+                { id: "a", name: "甲(3圈)", posRatio: 0, color: "coral", speedLabel: "1200m", direction: "right" },
+                { id: "b", name: "乙(2圈)", posRatio: 0, color: "teal", speedLabel: "800m", direction: "right" },
+              ],
+            },
+          },
+          {
+            step: 5,
+            tag: "总结口诀",
+            title: "揭晓答案：背向 40 秒相遇，同向 200 秒追上！",
+            narration:
+              "环形跑道上每相遇一次合走 1 圈，每追上一次多走 1 圈，第 n 次直接乘 n 就行！",
+            tipTitle: "环形跑道双口诀",
+            tipBody: "背向相遇合走 1 圈（周长 ÷ 速度和）；同向追及多走 1 圈（周长 ÷ 速度差）！",
+            activeFormulaIndices: [0, 1],
+            liveStats: [
+              { label: "背向首次相遇", value: "40 秒", tone: "teal" },
+              { label: "同向首次追及", value: "200 秒", tone: "coral" },
+            ],
+            sceneState: {
+              kind: "number-line",
+              layout: "circle",
+              totalLength: 400,
+              unitLabel: "米",
+              annotation: "环形跑道：背向 40 秒相遇，同向 200 秒追上 ✓",
+              actors: [
+                { id: "a", name: "甲", posRatio: 0.6, color: "coral", speedLabel: "6m/s", direction: "right" },
+                { id: "b", name: "乙", posRatio: 0.6, color: "teal", speedLabel: "4m/s", direction: "left" },
+              ],
+            },
+          },
+        ],
+      }),
+    },
+    {
+      id: "multi-meet-roundtrip",
+      modeLabel: "拓展拔高 · 多过程 · 两地往返多次相遇（1、3、5 倍全程）",
+      bookPart: "B版",
+      tier: "challenge",
+      title: "A、B 两地相距 300 米往返跑：第 2 次相遇一共合走几个全程？",
+      subtitle: "千万别以为第 2 次相遇只走了 2 个全程！画出折返轨迹，亲眼看懂“1、3、5 奇数倍全程”定律！",
+      defaultParams: {},
+      paramDefs: [],
+      build: () => ({
+        problemStatement:
+          "甲、乙两人同时从相距 300 米的 A、B 两地相向出发，到达对方起点后立即原路折返。已知甲每分钟走 18 米，乙每分钟走 12 米。两人从出发到第 2 次迎面相遇，一共经过了多少分钟？",
+        formulas: [
+          { id: "f1", latex: "\\text{第 1 次相遇合走 1 个全程} \\implies 300 \\div (18 + 12) = 10\\text{（分钟）}", comment: "第一次迎面相遇共走 1 个 AB 全程" },
+          { id: "f2", latex: "\\text{第 2 次相遇共合走 } 1 + 2 = 3\\text{ 个全程} = 900\\text{（米）}", comment: "擦肩而过后各自到终点再折返迎面相遇，多走了 2 个全程！" },
+          { id: "f3", latex: "\\text{第 2 次相遇时间} = 900 \\div 30 = 30\\text{（分钟）}", comment: "或直接用 10 × 3 = 30 分钟" },
+        ],
+        steps: [
+          {
+            step: 1,
+            tag: "审题画图",
+            title: "到达终点立即折返！第 2 次迎面相遇时，两人合走几个全程？",
+            narration:
+              "这次两人遇上后不停步，继续往前跑到对方起点再折返！第 1 次相遇时两人合走了 1 个全程（300 米）。凭直觉猜一猜：到第 2 次迎面相遇时，两人一共合走了 2 个全程还是 3 个全程？",
+            activeFormulaIndices: [],
+            liveStats: [
+              { label: "两地距离", value: "300 米" },
+              { label: "第 2 次相遇时间", value: "?", tone: "coral" },
+            ],
+            sceneState: {
+              kind: "number-line",
+              layout: "track",
+              totalLength: 300,
+              unitLabel: "米",
+              annotation: "原始条件：AB 相距 300 米，甲 18 米/分、乙 12 米/分往返走",
+              actors: [
+                { id: "a", name: "甲(18m/分)", posRatio: 0, color: "coral", speedLabel: "18m/分", direction: "right" },
+                { id: "b", name: "乙(12m/分)", posRatio: 1, color: "teal", speedLabel: "12m/分", direction: "left" },
+              ],
+            },
+          },
+          {
+            step: 2,
+            tag: "拆解 1→2 过程",
+            title: "看第 1 次相遇之后：两段折返轨迹拼起来正好几个全程？",
+            narration:
+              "第 1 次相遇时合走 1 个全程（用时 300 ÷ 30 = 10 分钟）。擦肩而过后：① 两人先各自把剩下半截走完到达 B 和 A（合走第 2 个全程！）；② 再各自从 B 和 A 折返迎面相向走直到第 2 次相遇（合走第 3 个全程！）。所以到第 2 次相遇一共合走了几个全程？",
+            activeFormulaIndices: [0],
+            liveStats: [
+              { label: "第 1 次相遇", value: "1 个全程 (10分)", tone: "teal" },
+              { label: "第 2 次总全程数", value: "?", tone: "coral" },
+            ],
+            checkpoint: {
+              question: "从出发到第 2 次迎面相遇，甲乙两人一共合走了几个全程？",
+              options: ["2 个全程", "3 个全程", "4 个全程"],
+              correctIndex: 1,
+              feedbackCorrect: "完全避开大坑！第 1 次 1 个全程，以后每次折返再相遇都要多合走 2 个全程：1、3、5、7……！",
+              feedbackWrong: "合走 2 个全程时，甲刚到 B、乙刚到 A，两人背靠背站在两端还没折返碰面呢！折返碰面还要再合走 1 个全程！",
+            },
+            sceneState: {
+              kind: "number-line",
+              layout: "track",
+              totalLength: 300,
+              unitLabel: "米",
+              annotation: "第 1 次相遇(1全程) → 抵端点(2全程) → 折返再遇(3全程)！",
+              actors: [
+                { id: "a", name: "甲(折返中)", posRatio: 0.6, color: "coral", speedLabel: "18m/分", direction: "left" },
+                { id: "b", name: "乙(折返中)", posRatio: 0.4, color: "teal", speedLabel: "12m/分", direction: "right" },
+              ],
+            },
+          },
+          {
+            step: 3,
+            tag: "终局追问",
+            title: "一共合走 3 个全程（900 米），速度和 30 米/分，共需几分钟？",
+            narration:
+              "合走 1 个全程用 10 分钟，合走 3 个全程（900 米）需要多少分钟？",
+            activeFormulaIndices: [0, 1],
+            liveStats: [
+              { label: "合走总路程", value: "3 × 300 = 900 米", tone: "teal" },
+              { label: "第 2 次相遇用时", value: "?", tone: "coral" },
+            ],
+            checkpoint: {
+              question: "从出发到第 2 次迎面相遇，一共经过了多少分钟？",
+              options: ["20 分钟", "30 分钟", "50 分钟"],
+              correctIndex: 1,
+              feedbackCorrect: "全对！900 ÷ 30 = 30 分钟（或者直接 10 × 3 = 30 分钟）！",
+              feedbackWrong: "3 个全程一共 900 米，速度和 18 + 12 = 30 米/分，900 ÷ 30 是多少？",
+            },
+            sceneState: {
+              kind: "number-line",
+              layout: "track",
+              totalLength: 300,
+              unitLabel: "米",
+              annotation: "总路程 900 米 ÷ 速度和 30 米/分 = ?",
+              actors: [
+                { id: "a", name: "甲", posRatio: 0.2, color: "coral", speedLabel: "540m", direction: "left" },
+                { id: "b", name: "乙", posRatio: 0.2, color: "teal", speedLabel: "360m", direction: "right" },
+              ],
+            },
+          },
+          {
+            step: 4,
+            tag: "落点坐标验算",
+            title: "精准验算第 30 分钟时两人的位置：刚好都落在距 A 地 60 米处！",
+            narration:
+              "30 分钟时：甲走了 18 × 30 = 540 米（到 B 是 300 米，折返 240 米，距 A 剩 60 米）；乙走了 12 × 30 = 360 米（到 A 是 300 米，折返 60 米，也距 A 60 米）！一米不差正好相遇！",
+            activeFormulaIndices: [0, 1, 2],
+            liveStats: [
+              { label: "第 2 次相遇用时", value: "30 分钟", tone: "coral" },
+              { label: "相遇位置验算", value: "距 A 地 60 米 ✓", tone: "teal" },
+            ],
+            sceneState: {
+              kind: "number-line",
+              layout: "track",
+              totalLength: 300,
+              unitLabel: "米",
+              annotation: "第 30 分钟：甲走 540m、乙走 360m，同在距 A 地 60 米处相遇 ✓",
+              actors: [
+                { id: "a", name: "甲(540m)", posRatio: 0.2, color: "coral", speedLabel: "距A 60m", direction: "left" },
+                { id: "b", name: "乙(360m)", posRatio: 0.2, color: "teal", speedLabel: "距A 60m", direction: "right" },
+              ],
+              markers: [
+                { id: "m0", posRatio: 0, label: "A地" },
+                { id: "m1", posRatio: 0.2, label: "第2次相遇(60m)", tone: "coral" },
+                { id: "m2", posRatio: 1, label: "B地(300m)" },
+              ],
+            },
+          },
+          {
+            step: 5,
+            tag: "总结口诀",
+            title: "揭晓答案：第 2 次迎面相遇共经过 30 分钟！",
+            narration:
+              "两地相向往返相遇，记住奇数倍定律：第 1、2、3……n 次迎面相遇，合走全程数分别是 1、3、5……(2n − 1) 个全程！",
+            tipTitle: "往返多次相遇口诀",
+            tipBody: "两岸相向往返跑，第 n 次相遇合走 (2n − 1) 个全程：1、3、5、7 奇数跑！",
+            activeFormulaIndices: [0, 1, 2],
+            liveStats: [
+              { label: "全程倍数规律", value: "1, 3, 5, 2n−1", tone: "teal" },
+              { label: "第 2 次用时", value: "30 分钟", tone: "coral" },
+            ],
+            sceneState: {
+              kind: "number-line",
+              layout: "track",
+              totalLength: 300,
+              unitLabel: "米",
+              annotation: "3 × 300 ÷ (18 + 12) = 30 分钟 ✓",
+              actors: [
+                { id: "a", name: "甲", posRatio: 0.2, color: "coral", speedLabel: "18m/分", direction: "left" },
+                { id: "b", name: "乙", posRatio: 0.2, color: "teal", speedLabel: "12m/分", direction: "right" },
+              ],
+            },
+          },
+        ],
+      }),
+    },
   ],
 };

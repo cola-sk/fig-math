@@ -386,6 +386,36 @@ export function QueueGridStage({
         </g>
       )}
 
+      {/* Active Sweep Highlight Band for Phase 1 & 2 */}
+      {(scene.phase === 1 || scene.phase === 2) && activeAxis === "horizontal" && (
+        <rect
+          data-grid-axis="horizontal"
+          x={cellX(0) - 18}
+          y={targetY - 22}
+          width={gridWidth + 36}
+          height="44"
+          rx="14"
+          fill="var(--accent-teal-soft)"
+          stroke="var(--accent-teal)"
+          strokeWidth="1.4"
+          strokeDasharray="4 3"
+        />
+      )}
+      {(scene.phase === 1 || scene.phase === 2) && activeAxis === "vertical" && (
+        <rect
+          data-grid-axis="vertical"
+          x={targetX - 20}
+          y={cellY(0) - 20}
+          width="40"
+          height={gridHeight + 40}
+          rx="14"
+          fill="var(--accent-blue-soft)"
+          stroke="var(--accent-blue)"
+          strokeWidth="1.4"
+          strokeDasharray="4 3"
+        />
+      )}
+
       {/* 1-to-1 Cross & 2D Grid Avatars */}
       {Array.from({ length: totalRows }, (_, r) =>
         Array.from({ length: totalCols }, (_, c) => {

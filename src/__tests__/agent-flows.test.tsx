@@ -257,7 +257,7 @@ describe("FigMath agent-ready flows (jsdom)", () => {
   });
 });
 
-describe("all 24 core lessons full journey via agent.act()", () => {
+describe("all 37 core lessons full journey via agent.act()", () => {
   beforeEach(() => {
     localStorage.clear();
   });
@@ -720,5 +720,140 @@ describe("diagram quantities and quiz reset behavior", () => {
     expect(maxView.container.querySelectorAll('[data-sticker-kid="green"]').length).toBe(0);
     expect(maxView.container.querySelectorAll('[data-sticker-kid="empty"]').length).toBe(8);
     maxView.unmount();
+  });
+
+  it("verifies upgraded queue-overlap multi-stage process animations (bidirectional ghost removal, between step-out/curtain, matrix corner & hollow pinwheel) via agent.act()", async () => {
+    const verifyUniqueLabels = () => {
+      const labels = visibleControls().map((c) => c.label ?? "");
+      expect(labels.every((l) => l.trim().length > 0)).toBe(true);
+      expect(new Set(labels).size).toBe(labels.length);
+    };
+
+    // 1. Bidirectional (example): Step 1 non-spoiler -> Step 2 wave buttons -> Step 3 ghost twin -> Step 4 remove twin -> Step 5 verify
+    localStorage.clear();
+    window.history.replaceState(null, "", "#/queue-overlap/example/1");
+    const biView = render(<App />);
+    verifyUniqueLabels();
+    expect(biView.container.querySelectorAll("[data-queue-kid]").length).toBe(15);
+    expect(biView.container.querySelector('svg[role="img"]')?.textContent ?? "").not.toContain("前段");
+
+    await act(() => agent.act({ steps: [{ ref: "下一步", action: "press" }] }));
+    expect(window.location.hash).toBe("#/queue-overlap/example/2");
+    verifyUniqueLabels();
+    const frontWaveRes = await act(() =>
+      agent.act({ steps: [{ ref: "演示从前数到主角", action: "press" }] }),
+    );
+    expect(frontWaveRes.ok).toBe(true);
+    expect(biView.container.querySelector('[aria-live="polite"]')?.textContent ?? "").toContain("从前往后逐个报数");
+
+    await act(() => agent.act({ steps: [{ ref: "下一步", action: "press" }] }));
+    expect(biView.container.querySelector('[data-queue-ghost="shown"]')).toBeTruthy();
+
+    await act(() => agent.act({ steps: [{ ref: "下一步", action: "press" }] }));
+    expect(biView.container.querySelector("[data-queue-ghost]")).toBeTruthy();
+    const removeRes = await act(() =>
+      agent.act({ steps: [{ ref: "演示去掉多算的主角", action: "press" }] }),
+    );
+    expect(removeRes.ok).toBe(true);
+    biView.unmount();
+
+    // 2. Between (var-1): curtain stays closed until Step 5, then opens to 8 real middle kids
+    localStorage.clear();
+    window.history.replaceState(null, "", "#/queue-overlap/var-1/1");
+    const btwView = render(<App />);
+    expect(btwView.container.querySelector('[data-queue-curtain="closed"]')).toBeTruthy();
+    for (let s = 2; s <= 5; s += 1) {
+      await act(() => agent.act({ steps: [{ ref: "下一步", action: "press" }] }));
+      verifyUniqueLabels();
+    }
+    expect(btwView.container.querySelector('[data-queue-curtain="open"]')).toBeTruthy();
+    expect(btwView.container.querySelector('[data-queue-front-group="out"]')).toBeTruthy();
+    expect(btwView.container.querySelector('[data-queue-second="out"]')).toBeTruthy();
+    btwView.unmount();
+
+    // 3. Expand-one (var-3): Step 3 shows missing corner gap, Step 4 fills corner
+    localStorage.clear();
+    window.history.replaceState(null, "", "#/queue-overlap/var-3/3");
+    const expView = render(<App />);
+    verifyUniqueLabels();
+    expect(expView.container.querySelector('[data-expand-cell="gap"]')).toBeTruthy();
+    await act(() => agent.act({ steps: [{ ref: "下一步", action: "press" }] }));
+    expect(window.location.hash).toBe("#/queue-overlap/var-3/4");
+    expView.unmount();
+
+    // 4. Hollow (var-4): Step 5 reveals ghost center verification
+    localStorage.clear();
+    window.history.replaceState(null, "", "#/queue-overlap/var-4/5");
+    const holView = render(<App />);
+    verifyUniqueLabels();
+    expect(holView.container.querySelector('[data-hollow-verify="ghosts"]')).toBeTruthy();
+    holView.unmount();
+  });
+
+  it("verifies interactive controls on new AreaModel, GridPath, tile-cut, and grid-square engines via agent.act()", async () => {
+    const verifyUniqueLabels = () => {
+      const controls = agent
+        .snapshot()
+        .filter((entry) => !entry.offPage && entry.component !== "more");
+      const labels = controls.map((entry) => entry.label);
+      expect(labels.every((l) => Boolean(l?.trim()))).toBe(true);
+      expect(new Set(labels).size).toBe(labels.length);
+    };
+
+    // 1. AreaModel: cross-road shift button & geometry-models bird-head aux line button
+    localStorage.clear();
+    window.history.replaceState(null, "", "#/area-cut-shift/cross-road-lawn/1");
+    const areaView = render(<App />);
+    verifyUniqueLabels();
+    const shiftRes = await act(() =>
+      agent.act({ steps: [{ ref: "演示把四块草坪平移拼拢", action: "press" }] }),
+    );
+    expect(shiftRes.ok, shiftRes.error?.message).toBe(true);
+    expect(areaView.container.querySelector('[aria-live="polite"]')?.textContent ?? "").toContain("合成了");
+    areaView.unmount();
+
+    // 2. AreaModel: bird-head auxiliary line toggle
+    localStorage.clear();
+    window.history.replaceState(null, "", "#/geometry-models/bird-head-model/1");
+    const bhView = render(<App />);
+    verifyUniqueLabels();
+    const bhRes = await act(() =>
+      agent.act({ steps: [{ ref: "连一条辅助线 BE 搭桥", action: "press" }] }),
+    );
+    expect(bhRes.ok, bhRes.error?.message).toBe(true);
+    expect(bhView.container.querySelector('[aria-live="polite"]')?.textContent ?? "").toContain("两步连乘");
+    bhView.unmount();
+
+    // 3. GridPath: blocked intersection & stairs recursion
+    localStorage.clear();
+    window.history.replaceState(null, "", "#/grid-path/blocked-intersection/2");
+    const gpView = render(<App />);
+    verifyUniqueLabels();
+    expect(gpView.container.querySelector('svg[role="img"]')?.textContent ?? "").toContain("障碍路口");
+    gpView.unmount();
+
+    // 4. GeometryGrid tile-cut: GCD tiling grid toggle
+    localStorage.clear();
+    window.history.replaceState(null, "", "#/gcd-lcm/rect-max-square-tile/1");
+    const tileView = render(<App />);
+    verifyUniqueLabels();
+    const tileRes = await act(() =>
+      agent.act({ steps: [{ ref: "演示按网格铺满对齐", action: "press" }] }),
+    );
+    expect(tileRes.ok, tileRes.error?.message).toBe(true);
+    expect(tileView.container.querySelector('[aria-live="polite"]')?.textContent ?? "").toContain("整除铺满");
+    tileView.unmount();
+
+    // 5. CountDiagram grid-square: 4x3 square size switch
+    localStorage.clear();
+    window.history.replaceState(null, "", "#/count-figures/grid-squares/1");
+    const sqView = render(<App />);
+    verifyUniqueLabels();
+    const sqRes = await act(() =>
+      agent.act({ steps: [{ ref: "点亮边长为 2 格的正方形", action: "press" }] }),
+    );
+    expect(sqRes.ok, sqRes.error?.message).toBe(true);
+    expect(sqView.container.querySelector('[aria-live="polite"]')?.textContent ?? "").toContain("2×2");
+    sqView.unmount();
   });
 });

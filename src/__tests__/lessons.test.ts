@@ -25,11 +25,11 @@ function parameterCorners(
 }
 
 describe("FigMath core curriculum & 5-edition mapping integrity", () => {
-  it("contains 24 core multi-step Olympiad lessons covering Grades 1-6 with >= 3 variants each", () => {
-    expect(LESSONS.length).toBe(24);
-    expect(VISIBLE_LESSONS.length).toBe(24);
+  it("contains 37 core multi-step Olympiad lessons covering Grades 1-6 with >= 3 variants each", () => {
+    expect(LESSONS.length).toBe(37);
+    expect(VISIBLE_LESSONS.length).toBe(37);
     const ids = new Set(LESSONS.map((l) => l.id));
-    expect(ids.size).toBe(24);
+    expect(ids.size).toBe(37);
     for (const expectedId of [
       "equal-share",
       "odd-even",
@@ -39,6 +39,9 @@ describe("FigMath core curriculum & 5-edition mapping integrity", () => {
       "sum-diff",
       "sum-multiple",
       "age-problem",
+      "average-problem",
+      "unit-rate",
+      "counting-principle",
       "restore-half",
       "tree-planting",
       "well-climb",
@@ -46,12 +49,22 @@ describe("FigMath core curriculum & 5-edition mapping integrity", () => {
       "venn-overlap",
       "substitution",
       "cycle-pattern",
+      "vertical-puzzle",
+      "sequence-pattern",
+      "solid-mirror",
+      "smart-calc",
       "gauss-series",
       "motion-meet",
       "perimeter-shift",
+      "gcd-lcm",
+      "area-cut-shift",
+      "grid-path",
       "boat-current",
       "work-coop",
       "cow-grass",
+      "fraction-unit",
+      "remainder-crt",
+      "geometry-models",
       "concentration-mix",
       "pigeonhole",
       "profit-discount",
@@ -87,7 +100,7 @@ describe("FigMath core curriculum & 5-edition mapping integrity", () => {
     ]);
 
     // Default "all" edition covers EVERY single grade from 1 to 6!
-    expect(getLessonsByGrade("all").length).toBe(24);
+    expect(getLessonsByGrade("all").length).toBe(37);
     for (const g of ["1", "2", "3", "4", "5", "6"] as const) {
       expect(getLessonsByGrade(g).length, `all G${g}`).toBeGreaterThanOrEqual(3);
     }
@@ -102,7 +115,7 @@ describe("FigMath core curriculum & 5-edition mapping integrity", () => {
 
     for (const ed of editionIds) {
       const list = getLessonsByGrade("all", ed);
-      expect(list.length).toBe(24);
+      expect(list.length).toBe(37);
       for (const g of ["1", "2", "3", "4", "5", "6"] as const) {
         expect(
           getLessonsByGrade(g, ed).length,
@@ -119,9 +132,9 @@ describe("FigMath core curriculum & 5-edition mapping integrity", () => {
     }
   });
 
-  it("upgrades all 8 Grade 2 lessons to 5+ variant trees and relocates oil barrel to restore-half", () => {
+  it("upgrades all 12 Grade 2 lessons to 5+ variant trees and relocates oil barrel to restore-half", () => {
     const grade2Core = LESSONS.filter((l) => l.grade === 2);
-    expect(grade2Core.length).toBe(8);
+    expect(grade2Core.length).toBe(12);
     for (const lesson of grade2Core) {
       expect(lesson.variants.length, `${lesson.id} G2 variant tree`).toBeGreaterThanOrEqual(5);
       expect(lesson.variants.some((v) => v.tier === "base")).toBe(true);
@@ -160,6 +173,99 @@ describe("FigMath core curriculum & 5-edition mapping integrity", () => {
     const restore = LESSONS.find((l) => l.id === "restore-half")!;
     expect(restore.variants.some((v) => v.title.includes("油桶"))).toBe(true);
     expect(restore.variants.some((v) => v.modeLabel.includes("三人互相给"))).toBe(true);
+
+    const queue = LESSONS.find((l) => l.id === "queue-overlap")!;
+    for (const v of queue.variants) {
+      const phases = v.build(v.defaultParams).steps.map((s) =>
+        s.sceneState.kind === "early-book" ? s.sceneState.phase : -1,
+      );
+      expect(phases, `queue-overlap/${v.id} distinct progressive phases`).toEqual([0, 1, 2, 3, 4]);
+    }
+
+    // Regression checks: vertical-puzzle uses column-aligned verticalGrid; sequence-pattern Step 1 has no circled-index clutter or color spoilers
+    const vp = LESSONS.find((l) => l.id === "vertical-puzzle")!;
+    for (const v of vp.variants) {
+      for (const s of v.build(v.defaultParams).steps) {
+        expect(s.sceneState.kind).toBe("balance-puzzle");
+        if (s.sceneState.kind === "balance-puzzle") {
+          expect(s.sceneState.verticalGrid, `vertical-puzzle/${v.id} step ${s.step} must use verticalGrid`).toBeTruthy();
+        }
+      }
+    }
+    const sp = LESSONS.find((l) => l.id === "sequence-pattern")!;
+    for (const v of sp.variants) {
+      const s1 = v.build(v.defaultParams).steps[0].sceneState;
+      if (s1.kind === "combo-visual" && s1.cards) {
+        for (const c of s1.cards) {
+          expect(c.text, `sequence-pattern/${v.id} Step 1 card should not prefix circled index`).not.toMatch(/[①②③④⑤⑥⑦⑧⑨⑩]/);
+          if (c.text !== "?") {
+            expect(c.tone, `sequence-pattern/${v.id} Step 1 card should stay neutral to avoid grouping spoiler`).toBe("muted");
+          }
+        }
+      }
+    }
+  });
+
+  it("verifies all 9 new Grade 3-5 lessons (5-variant trees, grade floors) and classic variant additions to existing lessons", () => {
+    const newIds = [
+      "average-problem",
+      "unit-rate",
+      "counting-principle",
+      "gcd-lcm",
+      "area-cut-shift",
+      "grid-path",
+      "fraction-unit",
+      "remainder-crt",
+      "geometry-models",
+    ];
+    for (const id of newIds) {
+      const lesson = LESSONS.find((l) => l.id === id);
+      expect(lesson, `missing lesson ${id}`).toBeTruthy();
+      expect(lesson!.variants.length, `${id} variant count`).toBeGreaterThanOrEqual(5);
+      expect(lesson!.variants.some((v) => v.tier === "base")).toBe(true);
+      expect(lesson!.variants.some((v) => v.tier === "standard")).toBe(true);
+      expect(lesson!.variants.some((v) => v.tier === "challenge")).toBe(true);
+    }
+
+    // Grade floor check: 5-model geometry (bird-head / butterfly / swallowtail) must only map to Grade 5-6
+    const geoModels = LESSONS.find((l) => l.id === "geometry-models")!;
+    for (const m of geoModels.editionMappings) {
+      expect(m.grade, `geometry-models ${m.edition} grade floor`).toBeGreaterThanOrEqual(5);
+    }
+
+    // P0 fix: work-coop now includes standard tier + alternate turns
+    const workCoop = LESSONS.find((l) => l.id === "work-coop")!;
+    expect(workCoop.variants.some((v) => v.tier === "standard")).toBe(true);
+    expect(workCoop.variants.some((v) => v.id === "alternate-turns")).toBe(true);
+
+    // Classic missing variants added across existing lessons
+    const requiredVariants: Array<[string, string]> = [
+      ["chicken-rabbit", "scoring-deduct"],
+      ["sum-multiple", "transfer-change-multiple"],
+      ["profit-loss", "double-loss"],
+      ["age-problem", "time-shift-age"],
+      ["count-figures", "grid-rectangles"],
+      ["count-figures", "grid-squares"],
+      ["motion-meet", "circular-track-meet-chase"],
+      ["motion-meet", "multi-meet-roundtrip"],
+      ["boat-current", "drifting-bottle"],
+      ["boat-current", "two-boats-meet"],
+      ["cow-grass", "wither-grass-decrease"],
+      ["cow-grass", "ticket-gate-queue"],
+      ["pigeonhole", "left-right-gloves"],
+      ["pigeonhole", "remainder-drawers"],
+      ["odd-even", "ferry-odd-even"],
+      ["odd-even", "sum-diff-same-parity"],
+      ["equal-share", "give-and-overtake"],
+      ["equal-share", "three-kids-equal-share"],
+    ];
+    for (const [lessonId, variantId] of requiredVariants) {
+      const lesson = LESSONS.find((l) => l.id === lessonId)!;
+      expect(
+        lesson.variants.some((v) => v.id === variantId),
+        `missing ${lessonId}/${variantId}`,
+      ).toBe(true);
+    }
   });
 
   it("enforces >= 3 variants, >= 5 detailed steps, >= 2 middle checkpoints, non-spoiler Step 1, and boundary safety for ALL lessons", () => {

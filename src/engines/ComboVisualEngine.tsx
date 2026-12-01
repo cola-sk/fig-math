@@ -7,6 +7,7 @@ import {
   GaussStairsStage,
   OddEvenStage,
   PigeonholeStage,
+  RemainderSieveStage,
 } from "./ComboStoryStages";
 import { StageFrame } from "./StageFrame";
 
@@ -28,6 +29,9 @@ export function ComboVisualEngine({ scene }: { scene: ComboVisualSceneState }) {
   }
   if (scene.mode === "pigeonhole" && scene.pigeonholeSpec) {
     return <PigeonholeStage scene={scene} />;
+  }
+  if (scene.mode === "remainder-sieve" && scene.remainderSpec) {
+    return <RemainderSieveStage scene={scene} />;
   }
 
   if (scene.mode === "pattern") {
@@ -137,24 +141,44 @@ export function ComboVisualEngine({ scene }: { scene: ComboVisualSceneState }) {
             ) {
               return null;
             }
+            const isForbidden = (scene.forbiddenPairs ?? []).some(
+              ([fl, fr]) => fl === li && fr === ri,
+            );
             const y1 = yStart + li * gapL + 22;
             const y2 = yStart + ri * gapR + 22;
-            const color =
-              li === 0 ? "var(--accent-coral)" : "var(--accent-teal)";
+            const color = isForbidden
+              ? "var(--accent-coral)"
+              : li === 0
+                ? "var(--accent-coral)"
+                : li === 1
+                  ? "var(--accent-teal)"
+                  : "var(--accent-blue)";
+            const mx = (xL + 110 + xR) / 2;
+            const my = (y1 + y2) / 2;
             return (
-              <motion.line
-                key={`pair-${li}-${ri}`}
-                initial={{ opacity: 0 }}
-                animate={{ opacity: 1 }}
-                transition={{ delay: ri * 0.08 }}
-                x1={xL + 110}
-                y1={y1}
-                x2={xR}
-                y2={y2}
-                stroke={color}
-                strokeWidth="3"
-                strokeLinecap="round"
-              />
+              <g key={`pair-${li}-${ri}`}>
+                <motion.line
+                  initial={{ opacity: 0 }}
+                  animate={{ opacity: isForbidden ? 0.55 : 1 }}
+                  transition={{ delay: ri * 0.08 }}
+                  x1={xL + 110}
+                  y1={y1}
+                  x2={xR}
+                  y2={y2}
+                  stroke={color}
+                  strokeWidth={isForbidden ? "2.5" : "3"}
+                  strokeDasharray={isForbidden ? "6 4" : undefined}
+                  strokeLinecap="round"
+                />
+                {isForbidden && (
+                  <g transform={`translate(${mx}, ${my})`}>
+                    <circle r="11" fill="var(--bg-surface)" stroke="var(--accent-coral)" strokeWidth="2" />
+                    <text y="4" textAnchor="middle" fontSize="12" fontWeight="900" fill="var(--accent-coral)">
+                      ✕
+                    </text>
+                  </g>
+                )}
+              </g>
             );
           }),
         )}
