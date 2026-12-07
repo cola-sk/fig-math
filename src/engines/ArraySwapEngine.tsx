@@ -746,6 +746,12 @@ export function ArraySwapEngine({ scene }: { scene: ArraySwapSceneState }) {
         const isConverted = unit.state === "converted";
         const isHighlighted = unit.state === "highlighted";
         const isLifted = unit.state === "lifted";
+        // Wheels and boat seats use concrete counters below each card. Extra
+        // dashed “future part” circles make Step 2 look like unrelated empty
+        // wheels, so keep this visual cue only for the original chicken/rabbit
+        // legs model.
+        const showLiftedPartGhosts =
+          unit.baseType === "chicken" || unit.baseType === "rabbit";
 
         const borderColor = isConverted
           ? "var(--accent-coral)"
@@ -829,6 +835,7 @@ export function ArraySwapEngine({ scene }: { scene: ArraySwapSceneState }) {
 
               {/* Lifted / ghosted legs shown beneath with dashed coral circle */}
               {isLifted &&
+                showLiftedPartGhosts &&
                 unit.liftedLegs > 0 &&
                 Array.from({ length: unit.liftedLegs }).map((_, gIdx) => {
                   const gx = (gIdx - (unit.liftedLegs - 1) / 2) * 18;

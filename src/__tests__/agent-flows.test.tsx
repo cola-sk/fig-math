@@ -527,6 +527,15 @@ describe("diagram quantities and quiz reset behavior", () => {
     );
     expect(var1View.container.querySelectorAll("[data-mystery-head]").length).toBe(9);
     expect(var1View.container.querySelectorAll("[data-mystery-part]").length).toBe(22);
+    // 车轮 Step 2：假设全是自行车，不再显示容易误解的虚线“未来轮子”圆圈。
+    const var1Step2View = render(
+      <SceneRenderer scene={var1Built.steps[1].sceneState} />,
+    );
+    expect(
+      var1Step2View.container.querySelectorAll(
+        'circle[strokeDasharray="2.5 2"]',
+      ).length,
+    ).toBe(0);
 
     const var2Built = crLesson.variants[2].build(crLesson.variants[2].defaultParams);
     const var2View = render(
@@ -534,6 +543,15 @@ describe("diagram quantities and quiz reset behavior", () => {
     );
     expect(var2View.container.querySelectorAll("[data-mystery-head]").length).toBe(7);
     expect(var2View.container.querySelectorAll("[data-mystery-part]").length).toBe(34);
+    // 租船 Step 2：假设全租小船，也不再显示容易误解的虚线“未来座位”圆圈。
+    const var2Step2View = render(
+      <SceneRenderer scene={var2Built.steps[1].sceneState} />,
+    );
+    expect(
+      var2Step2View.container.querySelectorAll(
+        'circle[strokeDasharray="2.5 2"]',
+      ).length,
+    ).toBe(0);
   });
 
   it("verifies interactive process-animation buttons across upgraded and new engines via agent.act()", async () => {
