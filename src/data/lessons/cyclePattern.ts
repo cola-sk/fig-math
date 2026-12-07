@@ -89,7 +89,7 @@ export const cyclePatternLesson: MathLesson = {
             {
               tag: "审题找周期",
               title: `彩旗一路排到第 ${target} 面，需要一面一面画出来吗？`,
-              narration: `仔细看彩旗的颜色顺序：红、黄、蓝、绿、红、黄、蓝、绿……它们像小火车车厢一样不断重复！先点画布下方按钮把重复的一组打包起来，看看几面彩旗是一组？`,
+              narration: `仔细看彩旗的颜色顺序：红、黄、蓝、绿、红、黄、蓝、绿……它们像小火车车厢一样一直往前开。先不急着数到第 ${target} 面，你能看出哪几面彩旗是一组重复的吗？`,
               activeFormulaIndices: [],
               liveStats: [
                 { label: "目标位置", value: `第 ${target} 面`, tone: "coral" },
@@ -288,18 +288,18 @@ export const cyclePatternLesson: MathLesson = {
           steps: teachingSteps([
             {
               tag: "审题观察",
-              title: `每组里藏着 2 颗红珠子，前 ${total} 颗里一共有几颗红的？`,
-              narration: `母题只问「最后第 N 个是什么颜色」，这一题升级成数清「前 ${total} 颗里一共出现几颗红珠子」！这串珠子每 5 颗（红、红、蓝、黄、绿）为一周期。猜一猜，除了整组里的红珠子，还可能漏掉哪里的红珠子？`,
+              title: `先看看几颗珠子重复一次，前 ${total} 颗里一共有几颗红的？`,
+              narration: `母题只问「最后第 N 个是什么颜色」，这一题升级成数清「前 ${total} 颗里一共出现几颗红珠子」！先看珠子颜色的顺序：几颗珠子重复一次？每组里又有几颗红珠子？`,
               activeFormulaIndices: [],
               liveStats: [
                 { label: "珠子总数", value: `${total} 颗` },
-                { label: "每组周期", value: "5 颗（含2红）", tone: "teal" },
+                { label: "每组周期 / 红珠", value: "? 颗 / ? 颗", tone: "teal" },
                 { label: "红珠子总数", value: "? 颗", tone: "coral" },
               ],
               sceneState: {
                 kind: "combo-visual",
                 mode: "cycle",
-                annotation: `每 5 颗「红、红、蓝、黄、绿」循环，共 ${total} 颗珠子`,
+                annotation: `珠子按「红、红、蓝、黄、绿」的顺序重复穿起来，共 ${total} 颗`,
                 cycleSpec: {
                   pattern: BEAD_PATTERN,
                   totalCount: total,

@@ -1,5 +1,5 @@
 import type { MathLesson } from "../../types/lesson";
-import { numberCheckpoint, teachingSteps } from "../teachingSteps";
+import { numberCheckpoint, teachingSteps, type TeachingStep } from "../teachingSteps";
 import { EDITION_MAPPINGS } from "./editionCatalogMap";
 
 export const wellClimbLesson: MathLesson = {
@@ -52,10 +52,10 @@ export const wellClimbLesson: MathLesson = {
           steps: teachingSteps([
             {
               tag: "审题猜想",
-              title: "为什么不能直接算「8 ÷ 1 = 8 天」？",
-              narration: `白天爬 3 米、晚上滑 2 米，一个昼夜净爬 1 米。很多同学一口气答 8 天——等一等！如果蜗牛爬到了井口，它晚上还会滑回井里吗？先看第 1 天它会停在几米！`,
-              tipTitle: "爬井核心秘密",
-              tipBody: "最后一天爬到井口就逃出去了，再也不用往下滑！",
+              title: "白天爬到井口后，晚上还会滑回井里吗？",
+              narration: `一口深 8 米的井，蜗牛白天向上爬 3 米，晚上向下滑 2 米。想一想：如果白天已经爬到了井口，晚上它还会滑回井里吗？先猜一猜第 1 天它会停在哪里！`,
+              tipTitle: "先读清爬井动作",
+              tipBody: "白天向上爬，晚上向下滑；先看第 1 天结束在哪里，再一天天往前推。",
               activeFormulaIndices: [],
               liveStats: [
                 { label: "井深", value: "8 米" },
@@ -100,15 +100,80 @@ export const wellClimbLesson: MathLesson = {
               },
             },
             {
-              tag: "第 2–4 天",
-              title: "第 2 天到第 4 天：每天净爬 1 米，现在停在 4 米！",
-              narration: `第 2 天从 1 米爬到 4 米滑回 2 米；第 3 天从 2 米爬到 5 米滑回 3 米；第 4 天从 3 米爬到 6 米滑回 4 米。还没到 8 米！继续看第 5 天！`,
+              tag: "第 2 天",
+              title: "第 2 天：从 1 米爬到 4 米，晚上滑回几米？",
+              narration: `第 2 天从 1 米出发，白天爬到 4 米，还没到 8 米井口；晚上又滑下 2 米。算一算，第 2 天结束时蜗牛停在几米？`,
               activeFormulaIndices: [0],
               liveStats: [
-                { label: "第2天结束", value: "2 米" },
-                { label: "第3天结束", value: "3 米" },
-                { label: "第4天结束", value: "4 米", tone: "teal" },
+                { label: "出发高度", value: "1 米" },
+                { label: "白天最高到", value: "4 米" },
+                { label: "第2天结束", value: "? 米", tone: "coral" },
               ],
+              checkpoint: numberCheckpoint(
+                "第 2 天从 1 米爬到 4 米，再滑下 2 米，结束时停在几米？",
+                2,
+                " 米",
+                "4 − 2 = 2 米！第 2 天结束停在 2 米处。",
+              ),
+              sceneState: {
+                kind: "well-climb",
+                wellDepth,
+                dayClimb,
+                nightSlide,
+                currentHeight: 2,
+                trails: [
+                  { day: 1, fromH: 0, peakH: 3, endH: 1 },
+                  { day: 2, fromH: 1, peakH: 4, endH: 2 },
+                ],
+                annotation: "第 2 天：1 → 爬到 4 米 → 滑回 2 米",
+              },
+            },
+            {
+              tag: "第 3 天",
+              title: "第 3 天：从 2 米爬到 5 米，晚上滑回几米？",
+              narration: `第 3 天从 2 米出发，白天爬到 5 米，还是没到井口；晚上再滑下 2 米。算一算，第 3 天结束时蜗牛停在几米？`,
+              activeFormulaIndices: [0],
+              liveStats: [
+                { label: "出发高度", value: "2 米" },
+                { label: "白天最高到", value: "5 米" },
+                { label: "第3天结束", value: "? 米", tone: "coral" },
+              ],
+              checkpoint: numberCheckpoint(
+                "第 3 天从 2 米爬到 5 米，再滑下 2 米，结束时停在几米？",
+                3,
+                " 米",
+                "5 − 2 = 3 米！第 3 天结束停在 3 米处。",
+              ),
+              sceneState: {
+                kind: "well-climb",
+                wellDepth,
+                dayClimb,
+                nightSlide,
+                currentHeight: 3,
+                trails: [
+                  { day: 1, fromH: 0, peakH: 3, endH: 1 },
+                  { day: 2, fromH: 1, peakH: 4, endH: 2 },
+                  { day: 3, fromH: 2, peakH: 5, endH: 3 },
+                ],
+                annotation: "第 3 天：2 → 爬到 5 米 → 滑回 3 米",
+              },
+            },
+            {
+              tag: "第 4 天",
+              title: "第 4 天：从 3 米爬到 6 米，晚上滑回几米？",
+              narration: `第 4 天从 3 米出发，白天爬到 6 米，离 8 米井口还差 2 米；晚上又滑下 2 米。算一算，第 4 天结束时蜗牛停在几米？`,
+              activeFormulaIndices: [0],
+              liveStats: [
+                { label: "出发高度", value: "3 米" },
+                { label: "白天最高到", value: "6 米" },
+                { label: "第4天结束", value: "? 米", tone: "coral" },
+              ],
+              checkpoint: numberCheckpoint(
+                "第 4 天从 3 米爬到 6 米，再滑下 2 米，结束时停在几米？",
+                4,
+                " 米",
+                "6 − 2 = 4 米！第 4 天结束停在 4 米处。",
+              ),
               sceneState: {
                 kind: "well-climb",
                 wellDepth,
@@ -121,11 +186,11 @@ export const wellClimbLesson: MathLesson = {
                   { day: 3, fromH: 2, peakH: 5, endH: 3 },
                   { day: 4, fromH: 3, peakH: 6, endH: 4 },
                 ],
-                annotation: "前 4 天每天净升 1 米，第 4 天结束停在 4 米",
+                annotation: "第 4 天：3 → 爬到 6 米 → 滑回 4 米",
               },
             },
             {
-              tag: "第 5 天转折",
+              tag: "第 5 天",
               title: "第 5 天结束停在 5 米！注意看上面那个虚线区！",
               narration: `第 5 天从 4 米爬到 7 米，晚上滑到 5 米。现在蜗牛站在 5 米，离 8 米井口只差 3 米了！明天（第 6 天）白天爬 3 米会到达几米？`,
               activeFormulaIndices: [0, 1],
@@ -158,7 +223,7 @@ export const wellClimbLesson: MathLesson = {
               },
             },
             {
-              tag: "冲顶出井",
+              tag: "第 6 天",
               title: "第 6 天白天冲顶成功！还要算晚上滑下来吗？",
               narration: `第 6 天白天从 5 米一口气爬上 3 米到达 8 米井口，爬出去啦！既然已经站在井外草地上晒太阳了，晚上就不会再滑回井里！`,
               activeFormulaIndices: [0, 1, 2],
@@ -308,60 +373,38 @@ export const wellClimbLesson: MathLesson = {
                 annotation: `深 ${wellDepth} 米的水井：小青蛙白天向上跳 ${dayClimb} 米，晚上滑下 ${nightSlide} 米`,
               },
             },
-            {
-              tag: "算日净升",
-              title: `要爬到 ${preHeight} 米的起跑线，每天净上升几米？`,
-              narration: `前段路程里每天都要“爬上去又滑下来”！白天跳 ${dayClimb} 米，晚上滑下 ${nightSlide} 米，算一算 1 个昼夜净上升几米？`,
-              activeFormulaIndices: [0],
-              liveStats: [
-                { label: "冲刺起跑线", value: `${preHeight} 米`, tone: "teal" },
-                { label: "白天/晚滑", value: `上${dayClimb} / 滑${nightSlide}` },
-                { label: "每天净上升", value: "? 米", tone: "coral" },
-              ],
-              checkpoint: numberCheckpoint(
-                `白天上跳 ${dayClimb} 米、晚上滑下 ${nightSlide} 米，每天净上升几米？`,
-                netPerDay,
-                " 米",
-                `${dayClimb} − ${nightSlide} = ${netPerDay} 米！`,
-              ),
-              sceneState: {
-                kind: "well-climb",
-                wellDepth,
-                dayClimb,
-                nightSlide,
-                currentHeight: netPerDay,
-                reserveTopBand: true,
-                trails: allTrails.slice(0, 1),
-                annotation: `第 1 天先跳 ${dayClimb} 米再滑 ${nightSlide} 米`,
-              },
-            },
-            {
-              tag: "算前置天数",
-              title: `到起跑线 ${preHeight} 米，每天净升 ${netPerDay} 米，要几天？`,
-              narration: `目标起跑线是 ${preHeight} 米，前面每天净上升 ${netPerDay} 米。算一算，经过几天就能稳稳站在 ${preHeight} 米处？`,
-              activeFormulaIndices: [0, 1],
-              liveStats: [
-                { label: "冲刺起跑线", value: `${preHeight} 米` },
-                { label: "每天净上升", value: `${netPerDay} 米` },
-                { label: "前置天数", value: "? 天", tone: "coral" },
-              ],
-              checkpoint: numberCheckpoint(
-                `${preHeight} 米每天净升 ${netPerDay} 米，需要几天到达起跑线？`,
-                preDays,
-                " 天",
-                `${preHeight} ÷ ${netPerDay} = ${preDays} 天！`,
-              ),
-              sceneState: {
-                kind: "well-climb",
-                wellDepth,
-                dayClimb,
-                nightSlide,
-                currentHeight: preHeight,
-                reserveTopBand: true,
-                trails: allTrails.slice(0, preDays),
-                annotation: `前 ${preDays} 天结束时刚好站在 ${preHeight} 米起跑线`,
-              },
-            },
+            ...allTrails.slice(0, preDays).map((trail, idx): TeachingStep => {
+              const day = idx + 1;
+              const fromH = (day - 1) * netPerDay;
+              return {
+                tag: `第 ${day} 天`,
+                title: `第 ${day} 天：从 ${fromH} 米跳到 ${trail.peakH} 米，晚上滑回几米？`,
+                narration: `第 ${day} 天从 ${fromH} 米出发，白天跳到 ${trail.peakH} 米，还没到 ${wellDepth} 米井口；晚上滑下 ${nightSlide} 米。算一算，第 ${day} 天结束时小青蛙停在几米？`,
+                activeFormulaIndices: day === 1 ? [] : [1],
+                liveStats: [
+                  { label: "出发高度", value: `${fromH} 米` },
+                  { label: "白天最高到", value: `${trail.peakH} 米` },
+                  { label: `第${day}天结束`, value: "? 米", tone: "coral" },
+                ],
+                checkpoint: numberCheckpoint(
+                  `第 ${day} 天从 ${fromH} 米跳到 ${trail.peakH} 米，再滑下 ${nightSlide} 米，结束时停在几米？`,
+                  trail.endH,
+                  " 米",
+                  `${trail.peakH} − ${nightSlide} = ${trail.endH} 米！`,
+                ),
+                sceneState: {
+                  kind: "well-climb",
+                  wellDepth,
+                  dayClimb,
+                  nightSlide,
+                  currentHeight: trail.endH,
+                  reserveTopBand: true,
+                  trails: allTrails.slice(0, day),
+                  dayClimbLabel: `演第 ${day} 天：跳 +${dayClimb}m / 滑 −${nightSlide}m`,
+                  annotation: `第 ${day} 天：${fromH} → 跳到 ${trail.peakH} 米 → 滑回 ${trail.endH} 米`,
+                },
+              };
+            }),
             {
               tag: "加上冲顶日",
               title: `站在 ${preHeight} 米，别忘了还要加最后冲顶的那 1 天！`,
@@ -386,6 +429,7 @@ export const wellClimbLesson: MathLesson = {
                 currentHeight: wellDepth,
                 reserveTopBand: true,
                 trails: allTrails,
+                dayClimbLabel: `演第 ${totalDays} 天冲顶`,
                 annotation: `前 ${preDays} 天到 ${preHeight} 米，第 ${totalDays} 天白天冲出 ${wellDepth} 米！`,
               },
             },
@@ -511,11 +555,35 @@ export const wellClimbLesson: MathLesson = {
               ),
               sceneState: scene(1, 1, true),
             },
+            ...Array.from({ length: preDays }, (_, idx): TeachingStep => {
+              const day = idx + 1;
+              const fromH = (day - 1) * netPerDay;
+              const peakH = fromH + dayClimb;
+              const endH = day * netPerDay;
+              return {
+                tag: `第 ${day} 天`,
+                title: `第 ${day} 天：从 ${fromH} 米爬到 ${peakH} 米，晚上滑回几米？`,
+                narration: `第 ${day} 天从 ${fromH} 米出发，白天爬到 ${peakH} 米，还没有出井口；晚上滑下 ${nightSlide} 米。算一算，第 ${day} 天结束时蜗牛停在几米？`,
+                activeFormulaIndices: day === 1 ? [] : [0],
+                liveStats: [
+                  { label: "出发高度", value: `${fromH} 米` },
+                  { label: "白天最高到", value: `${peakH} 米` },
+                  { label: `第${day}天结束`, value: "? 米", tone: "coral" },
+                ],
+                checkpoint: numberCheckpoint(
+                  `第 ${day} 天从 ${fromH} 米爬到 ${peakH} 米，再滑下 ${nightSlide} 米，结束时停在几米？`,
+                  endH,
+                  " 米",
+                  `${peakH} − ${nightSlide} = ${endH} 米！`,
+                ),
+                sceneState: scene(1, day, true),
+              };
+            }),
             {
               tag: "前段高度",
-              title: `前 ${preDays} 天每天净爬 ${netPerDay} 米，第 ${preDays} 天结束停在几米？`,
-              narration: `第 ${totalDays} 天开始前，蜗牛已经经历完前 ${preDays} 个完整昼夜。算一算，第 ${preDays} 天结束时蜗牛停在几米高？`,
-              activeFormulaIndices: [0],
+              title: `把前 ${preDays} 天合起来看，第 ${preDays} 天结束停在几米？`,
+              narration: `第 ${totalDays} 天开始前，蜗牛已经经历完前 ${preDays} 个完整昼夜。把每天的净爬高度合起来，算一算第 ${preDays} 天结束时蜗牛停在几米高？`,
+              activeFormulaIndices: [0, 1],
               liveStats: [
                 { label: "前段天数", value: `${preDays} 天` },
                 { label: "每天净爬", value: `${netPerDay} 米`, tone: "teal" },
@@ -533,7 +601,7 @@ export const wellClimbLesson: MathLesson = {
               tag: "加上最后爬",
               title: `站在 ${preHeight} 米处，第 ${totalDays} 天白天爬 ${dayClimb} 米出井，井深几米？`,
               narration: `最关键的一步来啦！第 ${totalDays} 天白天蜗牛从 ${preHeight} 米向上爬了 ${dayClimb} 米，正好爬出井口！那么井深最多是多少米？`,
-              activeFormulaIndices: [0, 1],
+              activeFormulaIndices: [0, 1, 2],
               liveStats: [
                 { label: `第${preDays}天结束`, value: `${preHeight} 米`, tone: "teal" },
                 { label: `第${totalDays}天白天`, value: `+${dayClimb} 米` },
@@ -570,8 +638,8 @@ export const wellClimbLesson: MathLesson = {
       modeLabel: "经典变式 · 加对象 · 两只蜗牛比赛",
       bookPart: "A版",
       tier: "standard",
-      title: "每天净爬都是 2 米，小红和小绿谁先出井？",
-      subtitle: "加对象维度：两只蜗牛同井比赛！每天净爬一样，结果也会一样吗？",
+      title: "爬 4 滑 2，爬 5 滑 3，谁先出井？",
+      subtitle: "加对象维度：两只蜗牛同井比赛！白天和晚上的动作都不一样，结果会一样吗？",
       defaultParams: { wellDepth: 11 },
       paramDefs: [
         { key: "wellDepth", label: "水井深度", min: 9, max: 13, step: 2, unit: "米" },
@@ -614,8 +682,8 @@ export const wellClimbLesson: MathLesson = {
           steps: teachingSteps([
             {
               tag: "审题猜想",
-              title: "两只蜗牛每天净爬都是 2 米，它们会同时爬出井口吗？",
-              narration: `前面只有 1 只蜗牛爬井，这一题升级成「两只蜗牛比赛」！小红爬 4 滑 2，小绿爬 5 滑 3，每天净爬都是 2 米。先大胆猜一猜：它们会同一天爬出 ${wellDepth} 米深的水井吗？`,
+              title: "两只蜗牛的爬法不一样，它们会同时爬出井口吗？",
+              narration: `前面只有 1 只蜗牛爬井，这一题升级成「两只蜗牛比赛」！小红白天爬 4 米、晚上滑 2 米；小绿白天爬 5 米、晚上滑 3 米。先大胆猜一猜：它们会同一天爬出 ${wellDepth} 米深的水井吗？`,
               activeFormulaIndices: [],
               liveStats: [
                 { label: "水井深度", value: `${wellDepth} 米` },
@@ -624,7 +692,7 @@ export const wellClimbLesson: MathLesson = {
                 { label: "谁先出井", value: "?", tone: "coral" },
               ],
               checkpoint: {
-                question: "小红爬 4 滑 2，小绿爬 5 滑 3，每天净爬都是 2 米，猜猜谁先出井？",
+                question: "小红白天爬 4 晚上滑 2，小绿白天爬 5 晚上滑 3，猜猜谁先出井？",
                 options: [
                   "小绿先出井（因为白天冲刺更猛）",
                   "一样快，同一天出井",
@@ -651,38 +719,43 @@ export const wellClimbLesson: MathLesson = {
                 annotation: `深 ${wellDepth} 米的井：小红(爬4滑2) vs 小绿(爬5滑3)，谁先到井口？`,
               },
             },
-            {
-              tag: "看前段高度",
-              title: `第 ${greenPreDays} 天结束时，两只蜗牛分别停在几米？`,
-              narration: `因为前面没出井的每一天，小红和小绿都是每天净爬 2 米，所以每天晚上结束时它们俩都肩并肩停在同一高度！算一算第 ${greenPreDays} 天结束时，它们停在几米处？`,
-              activeFormulaIndices: [0],
-              liveStats: [
-                { label: "每天净爬", value: "都是 2 米", tone: "teal" },
-                { label: `第${greenPreDays}天结束`, value: "? 米", tone: "coral" },
-              ],
-              checkpoint: numberCheckpoint(
-                `前 ${greenPreDays} 天每天净爬 2 米，第 ${greenPreDays} 天结束时两只蜗牛都在几米高？`,
-                preHeight,
-                " 米",
-                `${greenPreDays} × 2 = ${preHeight} 米！两只蜗牛并排站在 ${preHeight} 米处！`,
-              ),
-              sceneState: {
-                kind: "well-climb",
-                wellDepth,
-                dayClimb: 4,
-                nightSlide: 2,
-                currentHeight: preHeight,
-                trails,
-                raceSecond: {
-                  name: "小绿",
-                  dayClimb: 5,
-                  nightSlide: 3,
-                  currentHeight: preHeight,
+            ...trails.map((trail, idx): TeachingStep => {
+              const day = idx + 1;
+              const endH = day * 2;
+              return {
+                tag: `第 ${day} 天`,
+                title: `第 ${day} 天：两只蜗牛都净爬 2 米，晚上结束时并排停在几米？`,
+                narration: `第 ${day} 天，小红从 ${(day - 1) * 2} 米爬到 ${trail.peakH} 米再滑回 ${endH} 米；小绿也从 ${(day - 1) * 2} 米爬到 ${(day - 1) * 2 + 5} 米再滑回 ${endH} 米。算一算，第 ${day} 天结束时它们并排停在几米？`,
+                activeFormulaIndices: day === 1 ? [] : [0],
+                liveStats: [
+                  { label: "出发高度", value: `${(day - 1) * 2} 米` },
+                  { label: "每天净爬", value: "2 米", tone: "teal" },
+                  { label: `第${day}天结束`, value: "? 米", tone: "coral" },
+                ],
+                checkpoint: numberCheckpoint(
+                  `第 ${day} 天两只蜗牛每天净爬 2 米，结束时并排停在几米？`,
+                  endH,
+                  " 米",
+                  `${(day - 1) * 2} + 2 = ${endH} 米！它们晚上仍然并排。`,
+                ),
+                sceneState: {
+                  kind: "well-climb",
+                  wellDepth,
+                  dayClimb: 4,
+                  nightSlide: 2,
+                  currentHeight: endH,
+                  trails: trails.slice(0, day),
+                  raceSecond: {
+                    name: "小绿",
+                    dayClimb: 5,
+                    nightSlide: 3,
+                    currentHeight: endH,
+                  },
+                  dayClimbLabel: `演第 ${day} 天：小红 +4−2 / 小绿 +5−3`,
+                  annotation: `第 ${day} 天结束，两只蜗牛并排停在 ${endH} 米`,
                 },
-                dayClimbLabel: `演第 ${greenDays} 天决胜时刻！`,
-                annotation: `第 ${greenPreDays} 天结束，两只蜗牛并排停在 ${preHeight} 米`,
-              },
-            },
+              };
+            }),
             {
               tag: "决胜第N天",
               title: `第 ${greenDays} 天白天从 ${preHeight} 米出发，小绿能爬到几米？小红呢？`,
@@ -729,7 +802,7 @@ export const wellClimbLesson: MathLesson = {
               tag: "算小红出井日",
               title: `小红第 ${greenDays} 天晚上滑到 ${redPeakOnGreenDay - 2} 米，第几天才能爬出井？`,
               narration: `第 ${greenDays} 天晚上小红从 ${redPeakOnGreenDay} 米滑下 2 米停在 ${redPeakOnGreenDay - 2} 米；下一天白天再爬 4 米就能超过 ${wellDepth} 米出井！算一算小红第几天出井？`,
-              activeFormulaIndices: [0, 1],
+              activeFormulaIndices: [0, 1, 2],
               liveStats: [
                 { label: "小绿出井", value: `第 ${greenDays} 天`, tone: "teal" },
                 { label: "小红出井", value: "? 天", tone: "coral" },
@@ -769,6 +842,7 @@ export const wellClimbLesson: MathLesson = {
                   currentHeight: wellDepth,
                   escaped: true,
                 },
+                dayClimbLabel: `演小红第 ${redDays} 天冲顶`,
                 annotation: `结果揭晓：小绿第 ${greenDays} 天出井，小红第 ${redDays} 天出井！`,
               },
             },
@@ -897,13 +971,40 @@ export const wellClimbLesson: MathLesson = {
               },
             },
             {
-              tag: "第 1–2 天",
-              title: `第 1 天停在 ${d1End} 米，第 2 天白天爬 ${d2Climb} 米、夜滑 1 米，停在几米？`,
-              narration: `第 1 天：0 + ${c} − 1 = ${d1End} 米。第 2 天小蜗牛累了点，白天只爬 ${d2Climb} 米（到达 ${d2Peak} 米，还没到 ${wellDepth} 米），晚上滑下 1 米。算一算第 2 天结束停在几米？`,
+              tag: "第 1 天",
+              title: `第 1 天：白天爬 ${c} 米，晚上滑 1 米，停在几米？`,
+              narration: `第 1 天从 0 米出发，白天爬到 ${d1Peak} 米，还没到 ${wellDepth} 米井口；晚上滑下 1 米。算一算，第 1 天结束时小蜗牛停在几米？`,
               activeFormulaIndices: [],
               liveStats: [
-                { label: "第1天结束", value: `${d1End} 米`, tone: "teal" },
-                { label: "第2天白天爬", value: `+${d2Climb} 米` },
+                { label: "出发高度", value: "0 米" },
+                { label: "第1天白天最高", value: `${d1Peak} 米` },
+                { label: "第1天结束", value: "? 米", tone: "coral" },
+              ],
+              checkpoint: numberCheckpoint(
+                `第 1 天从 0 米爬到 ${d1Peak} 米，再滑下 1 米，结束时停在几米？`,
+                d1End,
+                " 米",
+                `${d1Peak} − 1 = ${d1End} 米！`,
+              ),
+              sceneState: {
+                kind: "well-climb",
+                wellDepth,
+                dayClimb: c,
+                nightSlide: 1,
+                currentHeight: d1End,
+                trails: [t1],
+                dayClimbLabel: `演第 1 天：爬 +${c}m / 滑 −1m`,
+                annotation: `第 1 天：0 → 爬到 ${d1Peak} 米 → 滑回 ${d1End} 米`,
+              },
+            },
+            {
+              tag: "第 2 天",
+              title: `第 2 天：白天只爬 ${d2Climb} 米，晚上滑 1 米，停在几米？`,
+              narration: `第 2 天小蜗牛累了点，从 ${d1End} 米出发，白天只爬 ${d2Climb} 米，到达 ${d2Peak} 米，还没到 ${wellDepth} 米；晚上又滑下 1 米。算一算第 2 天结束停在几米？`,
+              activeFormulaIndices: [0],
+              liveStats: [
+                { label: "出发高度", value: `${d1End} 米` },
+                { label: "第2天白天最高", value: `${d2Peak} 米` },
                 { label: "第2天结束", value: "? 米", tone: "coral" },
               ],
               checkpoint: numberCheckpoint(
@@ -917,10 +1018,10 @@ export const wellClimbLesson: MathLesson = {
                 wellDepth,
                 dayClimb: d2Climb,
                 nightSlide: 1,
-                currentHeight: d1End,
-                trails: [t1],
+                currentHeight: d2End,
+                trails: [t1, t2],
                 dayClimbLabel: `演第 2 天：爬 +${d2Climb}m / 滑 −1m`,
-                annotation: `第 1 天停在 ${d1End} 米 → 接下来第 2 天爬 ${d2Climb} 米滑 1 米`,
+                annotation: `第 2 天：${d1End} → 爬到 ${d2Peak} 米 → 滑回 ${d2End} 米`,
               },
             },
             {
@@ -951,7 +1052,7 @@ export const wellClimbLesson: MathLesson = {
               },
             },
             {
-              tag: "第 4 天冲顶",
+              tag: "第 4 天",
               title: `第 4 天白天只能爬 ${d4Climb} 米了！从 ${d3End} 米出发能冲出井口吗？`,
               narration: `第 3 天结束停在 ${d3End} 米。第 4 天白天又少爬 1 米，只爬 ${d4Climb} 米。快算一算：${d3End} + ${d4Climb} 等于几米？够不够到达 ${wellDepth} 米井口？`,
               activeFormulaIndices: [0, 1],

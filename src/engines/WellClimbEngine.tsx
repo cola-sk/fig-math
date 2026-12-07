@@ -24,6 +24,20 @@ export function WellClimbEngine({ scene }: { scene: WellClimbSceneState }) {
     setSimHeight(scene.currentHeight);
     setSimHeight2(scene.raceSecond?.currentHeight ?? 0);
     setSimPhase("idle");
+
+    // Non-race lessons replay the latest day automatically: first climb up,
+    // then slide down. This keeps every step visually faithful to the problem.
+    const latest = hasRace ? undefined : scene.trails.at(-1);
+    if (latest) {
+      setSimHeight(latest.peakH);
+      setSimPhase("day");
+      const id = window.setTimeout(() => {
+        setSimHeight(latest.endH);
+        setSimPhase(latest.escaped ? "escaped" : "night");
+      }, 650);
+      timersRef.current.push(id);
+    }
+
     return clearTimers;
   }, [
     scene.currentHeight,
@@ -46,6 +60,30 @@ export function WellClimbEngine({ scene }: { scene: WellClimbSceneState }) {
   const snailY = yForHeight(simHeight);
   const snail2Y = yForHeight(simHeight2);
   const reserveTopY = yForHeight(scene.wellDepth - scene.dayClimb);
+
+  const activeTrail = hasRace ? undefined : scene.trails.at(-1);
+
+  const showDayClimb = () => {
+    clearTimers();
+    if (activeTrail) {
+      setSimHeight(activeTrail.peakH);
+      setSimPhase("day");
+      return;
+    }
+    playOneCycle();
+  };
+
+  const showNightSlide = () => {
+    clearTimers();
+    if (activeTrail) {
+      setSimHeight(activeTrail.endH);
+      setSimPhase(activeTrail.escaped ? "escaped" : "night");
+      return;
+    }
+    const peak = Math.min(scene.wellDepth, scene.currentHeight + scene.dayClimb);
+    setSimHeight(Math.max(0, peak - scene.nightSlide));
+    setSimPhase("night");
+  };
 
   const playOneCycle = () => {
     clearTimers();
@@ -81,7 +119,78 @@ export function WellClimbEngine({ scene }: { scene: WellClimbSceneState }) {
     timersRef.current.push(id);
   };
 
-  const controls = (
+  const playCurrentCycle = () => {
+    clearTimers();
+    if (!activeTrail) {
+      playOneCycle();
+      return;
+    }
+    setSimHeight(activeTrail.peakH);
+    setSimPhase("day");
+    const id = window.setTimeout(() => {
+      setSimHeight(activeTrail.endH);
+      setSimPhase(activeTrail.escaped ? "escaped" : "night");
+    }, 650);
+    timersRef.current.push(id);
+  };
+
+  const playFullProcess = () => {
+    clearTimers();
+    if (!scene.trails.length || hasRace) {
+      playOneCycle();
+      return;
+    }
+
+    scene.trails.forEach((trail, idx) => {
+      const base = idx * 720;
+      const dayId = window.setTimeout(() => {
+        setSimHeight(trail.peakH);
+        setSimPhase("day");
+      }, base);
+      const nightId = window.setTimeout(() => {
+        setSimHeight(trail.endH);
+        setSimPhase(trail.escaped ? "escaped" : "night");
+      }, base + 400);
+      timersRef.current.push(dayId, nightId);
+    });
+  };
+
+  const controls = activeTrail ? (
+    <>
+      <Button
+        type="button"
+        onClick={showDayClimb}
+        aria-label="演示白天上爬动作"
+        className="inline-flex cursor-pointer items-center gap-1 rounded-lg border border-[var(--border-strong)] bg-[var(--bg-stage)] px-2.5 py-1 text-xs font-bold text-[var(--ink-primary)] transition hover:border-[var(--accent-coral)]"
+      >
+        ☀️ 演白天上爬
+      </Button>
+      <Button
+        type="button"
+        onClick={showNightSlide}
+        aria-label="演示晚上下滑动作"
+        className="inline-flex cursor-pointer items-center gap-1 rounded-lg border border-[var(--border-strong)] bg-[var(--bg-stage)] px-2.5 py-1 text-xs font-bold text-[var(--ink-primary)] transition hover:border-[var(--accent-blue)]"
+      >
+        🌙 演晚上下滑
+      </Button>
+      <Button
+        type="button"
+        onClick={playCurrentCycle}
+        aria-label="连续演示一昼夜上爬和下滑"
+        className="inline-flex cursor-pointer items-center gap-1 rounded-lg border border-[var(--accent-teal)] bg-[var(--accent-teal-soft)] px-2.5 py-1 text-xs font-bold text-[var(--accent-teal)] transition hover:brightness-95"
+      >
+        ▶ 连演一昼夜动作
+      </Button>
+      <Button
+        type="button"
+        onClick={playFullProcess}
+        aria-label="重播爬井完整过程"
+        className="inline-flex cursor-pointer items-center gap-1 rounded-lg border border-[var(--accent-teal)] bg-[var(--accent-teal-soft)] px-2.5 py-1 text-xs font-bold text-[var(--accent-teal)] transition hover:brightness-95"
+      >
+        ▶ 重播完整过程
+      </Button>
+    </>
+  ) : (
     <Button
       type="button"
       onClick={playOneCycle}
@@ -112,6 +221,10 @@ export function WellClimbEngine({ scene }: { scene: WellClimbSceneState }) {
       controls={controls}
       statusCaption={statusCaption}
       onReplay={() => {
+        if (scene.trails.length && !hasRace) {
+          playFullProcess();
+          return;
+        }
         clearTimers();
         setSimHeight(scene.currentHeight);
         setSimHeight2(scene.raceSecond?.currentHeight ?? 0);

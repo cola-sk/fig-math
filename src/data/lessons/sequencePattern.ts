@@ -320,11 +320,11 @@ export const sequencePatternLesson: MathLesson = {
     },
     {
       id: "fibonacci-rabbits",
-      modeLabel: "经典变式 · 多过程 · 兔子数列（前两项相加）",
+      modeLabel: "经典变式 · 多过程 · 两个 1 开头的神奇数列",
       bookPart: "A版",
       tier: "standard",
-      title: "1, 1, 2, 3, 5, 8, ( ), ( )：每个数都等于前面两个好朋友相加！",
-      subtitle: "既不是等差也不是隔项，但只要把前两个数手拉手加在一起，就能生出下一个数！",
+      title: "1, 1, 2, 3, 5, 8, ( ), ( )：两个 1 开头，藏着什么秘密？",
+      subtitle: "既不是每次加同一个数，也不是隔项排队，先自己看看相邻数之间有什么关系！",
       defaultParams: {},
       paramDefs: [],
       build: () => ({
@@ -606,8 +606,8 @@ export const sequencePatternLesson: MathLesson = {
       modeLabel: "拓展拔高 · 藏条件 · 平方数规律双视角",
       bookPart: "B版",
       tier: "challenge",
-      title: "1, 4, 9, 16, ( ), 36：既能看相邻奇数差，又能看“自己乘自己”！",
-      subtitle: "同一串经典平方数，用加法看是 +3, +5, +7, +9，用乘法看是 1×1, 2×2, 3×3……两条路互验！",
+      title: "1, 4, 9, 16, ( ), 36：这串数跳得越来越快，缺的是几？",
+      subtitle: "先看相邻数相差多少，再看这些数在乘法口诀里像不像老朋友，两条路都想一试！",
       defaultParams: {},
       paramDefs: [],
       build: () => ({

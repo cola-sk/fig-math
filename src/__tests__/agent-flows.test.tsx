@@ -1,4 +1,4 @@
-import { act, render, screen } from "@testing-library/react";
+import { act, render, screen, waitFor } from "@testing-library/react";
 import { createAgent } from "@ui-sdk/react/agent";
 import { beforeEach, describe, expect, it } from "vitest";
 import App from "../App";
@@ -552,6 +552,48 @@ describe("diagram quantities and quiz reset behavior", () => {
         'circle[strokeDasharray="2.5 2"]',
       ).length,
     ).toBe(0);
+  });
+
+  it("replays well-climb day-up and night-down actions with agent.act()", async () => {
+    window.history.replaceState(null, "", "#/well-climb/example/2");
+    render(<App />);
+
+    // Step 2 contains the first day trail. The engine exposes separate
+    // day/night actions and a continuous one-cycle action.
+    const controls = visibleControls();
+    for (const expected of [
+      "演示白天上爬动作",
+      "演示晚上下滑动作",
+      "连续演示一昼夜上爬和下滑",
+      "重播爬井完整过程",
+    ]) {
+      expect(controls.map((c) => c.label), `${expected} is missing`).toContain(
+        expected,
+      );
+    }
+
+    const day = await act(() =>
+      agent.act({ steps: [{ ref: "演示白天上爬动作", action: "press" }] }),
+    );
+    expect(day.ok, day.error?.message).toBe(true);
+    expect(screen.getByText(/白天向上爬到达 3 米/)).toBeTruthy();
+
+    const night = await act(() =>
+      agent.act({ steps: [{ ref: "演示晚上下滑动作", action: "press" }] }),
+    );
+    expect(night.ok, night.error?.message).toBe(true);
+    expect(screen.getByText(/最终停在 1 米/)).toBeTruthy();
+
+    const cycle = await act(() =>
+      agent.act({
+        steps: [{ ref: "连续演示一昼夜上爬和下滑", action: "press" }],
+      }),
+    );
+    expect(cycle.ok, cycle.error?.message).toBe(true);
+    await waitFor(
+      () => expect(screen.getByText(/最终停在 1 米/)).toBeTruthy(),
+      { timeout: 1000 },
+    );
   });
 
   it("verifies interactive process-animation buttons across upgraded and new engines via agent.act()", async () => {

@@ -339,11 +339,11 @@ export const verticalPuzzleLesson: MathLesson = {
     },
     {
       id: "golden-triangle-puzzle",
-      modeLabel: "经典变式 · 藏条件 · 黄金三角竖式谜（首位必为 1）",
+      modeLabel: "经典变式 · 藏条件 · 两位数加出三位数",
       bookPart: "A版",
       tier: "standard",
       title: "□6 + 9□ = ★23：两个两位数相加变三位数，百位 ★ 一定是几？",
-      subtitle: "二年级算式谜最著名的“黄金三角”规律：两个两位数相加，百位进位最大只能是 1！",
+      subtitle: "两个两位数相加，怎么突然冒出了百位？百位上的 ★ 会是几？",
       defaultParams: {},
       paramDefs: [],
       build: () => ({

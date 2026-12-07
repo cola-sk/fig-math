@@ -268,6 +268,132 @@ describe("FigMath core curriculum & 5-edition mapping integrity", () => {
     }
   });
 
+  it("keeps Grade 1-2 variant entrances and Step 1 from leaking the key method or answer", () => {
+    const variant = (lessonId: string, variantId: string) => {
+      const lesson = LESSONS.find((l) => l.id === lessonId)!;
+      const found = lesson.variants.find((v) => v.id === variantId)!;
+      return {
+        entry: `${found.modeLabel} ${found.title} ${found.subtitle}`,
+        step1: found.build(found.defaultParams).steps[0],
+      };
+    };
+
+    // Entry cards should describe the change, not announce ★ = 1 or the rule.
+    const goldenTriangle = variant("vertical-puzzle", "golden-triangle-puzzle");
+    expect(goldenTriangle.entry).not.toMatch(/必为\s*1|最大只能是\s*1/);
+
+    // Sequence titles should not reveal "add the previous two" or square-number rules.
+    const fibonacci = variant("sequence-pattern", "fibonacci-rabbits");
+    expect(fibonacci.entry).not.toContain("前两项相加");
+    expect(fibonacci.entry).not.toContain("前面两个好朋友相加");
+    const squareTower = variant("sequence-pattern", "square-number-tower");
+    expect(squareTower.entry).not.toContain("相邻奇数差");
+    expect(squareTower.entry).not.toContain("自己乘自己");
+
+    // The bridge question must leave the bridge value as ?.
+    const substitutionStep1 = variant("substitution", "var-1").step1;
+    const bridgeStat = substitutionStep1.liveStats.find((s) => s.label === "中间桥梁");
+    expect(bridgeStat?.value).toBe("?");
+
+    // Step 1 observes the raw repeating sequence; grouping and per-group counts start later.
+    const cycleStep1 = variant("cycle-pattern", "example").step1;
+    expect(cycleStep1.narration).not.toContain("点画布");
+    expect(cycleStep1.narration).not.toContain("按钮");
+    const beadStep1 = variant("cycle-pattern", "var-1").step1;
+    expect(beadStep1.title).not.toContain("每组里藏着 2 颗红珠子");
+    expect(
+      beadStep1.liveStats.map((s) => `${s.label}:${s.value}`).join(" "),
+    ).not.toContain("5 颗（含2红）");
+    if (beadStep1.sceneState.kind === "combo-visual") {
+      expect(beadStep1.sceneState.annotation).not.toContain("每 5 颗");
+    }
+
+    // Step 1 only restates climb/slide amounts; net climb is revealed from Step 2.
+    const wellStep1 = variant("well-climb", "example").step1;
+    expect(`${wellStep1.title}${wellStep1.narration}${wellStep1.tipBody ?? ""}`)
+      .not.toContain("8 ÷ 1");
+    expect(`${wellStep1.title}${wellStep1.narration}${wellStep1.tipBody ?? ""}`)
+      .not.toContain("净爬 1 米");
+    const raceStep1 = variant("well-climb", "var-3").step1;
+    expect(`${raceStep1.title}${raceStep1.narration}`).not.toContain("每天净爬");
+
+    // Grid-square Step 1 shows the raw grid without pre-classifying 1×1/2×2/3×3.
+    const squareStep1 = variant("count-figures", "grid-squares").step1;
+    expect(`${squareStep1.title}${squareStep1.narration}`)
+      .not.toContain("1×1、2×2、3×3");
+    if (squareStep1.sceneState.kind === "count-diagram") {
+      expect(squareStep1.sceneState.annotation).not.toContain("1×1、2×2、3×3");
+    }
+    const squareSteps = LESSONS.find((l) => l.id === "count-figures")!
+      .variants.find((v) => v.id === "grid-squares")!
+      .build({}).steps;
+    expect(squareSteps[3].narration).not.toContain("m 列 n 行");
+    expect(squareSteps[3].narration).not.toContain("平方和");
+  });
+
+  it("expands well-climb into one animation step per day", () => {
+    const well = LESSONS.find((l) => l.id === "well-climb")!;
+
+    const dailyTags = (variantId: string) => {
+      const variant = well.variants.find((v) => v.id === variantId)!;
+      return variant
+        .build(variant.defaultParams)
+        .steps.map((step) => step.tag)
+        .filter((tag) => /^第 \d+ 天$/.test(tag));
+    };
+
+    // Base example walks days 1-6 individually, including the final escape day.
+    expect(dailyTags("example")).toEqual([
+      "第 1 天",
+      "第 2 天",
+      "第 3 天",
+      "第 4 天",
+      "第 5 天",
+      "第 6 天",
+    ]);
+
+    // Var-1 has five complete days before the final climbing day.
+    expect(dailyTags("var-1")).toEqual([
+      "第 1 天",
+      "第 2 天",
+      "第 3 天",
+      "第 4 天",
+      "第 5 天",
+    ]);
+
+    // Var-2 reverse-derivation still animates each complete day first.
+    expect(dailyTags("var-2")).toEqual([
+      "第 1 天",
+      "第 2 天",
+      "第 3 天",
+      "第 4 天",
+    ]);
+
+    // Var-3 race walks the three shared days before the decisive day.
+    expect(dailyTags("var-3")).toEqual([
+      "第 1 天",
+      "第 2 天",
+      "第 3 天",
+    ]);
+
+    // Var-4 decreasing-climb variant walks all four actual days.
+    expect(dailyTags("var-4")).toEqual([
+      "第 1 天",
+      "第 2 天",
+      "第 3 天",
+      "第 4 天",
+    ]);
+
+    // No variant may collapse several days into a grouped step such as “第 2–4 天”.
+    for (const variant of well.variants) {
+      const tags = variant.build(variant.defaultParams).steps.map((s) => s.tag);
+      expect(
+        tags.some((tag) => /第\s*\d+\s*[–-]\s*\d+\s*天/.test(tag)),
+        `${variant.id} still groups multiple days`,
+      ).toBe(false);
+    }
+  });
+
   it("enforces >= 3 variants, >= 5 detailed steps, >= 2 middle checkpoints, non-spoiler Step 1, and boundary safety for ALL lessons", () => {
     for (const lesson of LESSONS) {
       expect(lesson.variants.length, `${lesson.id} variants`).toBeGreaterThanOrEqual(3);

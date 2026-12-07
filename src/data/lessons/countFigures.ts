@@ -604,11 +604,11 @@ export const countFiguresLesson: MathLesson = {
     },
     {
       id: "grid-squares",
-      modeLabel: "拓展拔高 · 分类计数 · 方格图有序数正方形",
+      modeLabel: "拓展拔高 · 换问 · 方格图只数正方形",
       bookPart: "B版",
       tier: "challenge",
       title: "同样的 4 列 3 行方格图：其中有多少个正方形？",
-      subtitle: "正方形要求长和宽相等！按边长 1×1、2×2、3×3 分类平移滑窗，一眼发现递减相乘规律！",
+      subtitle: "正方形要求长和宽相等！先框一框最大的正方形，再想怎样数不重不漏。",
       defaultParams: {},
       paramDefs: [],
       build: () => ({
@@ -623,9 +623,9 @@ export const countFiguresLesson: MathLesson = {
           {
             step: 1,
             tag: "审题画图",
-            title: "这次只数正方形！最大能框出边长几格的正方形？",
+            title: "这次只数正方形！你觉得应该从哪里开始框？",
             narration:
-              "和上一题不同，正方形必须长和宽相等，所以不能直接用“横线段 × 竖线段”！因为方格图只有 3 行高，里面最大的正方形边长只能是 3×3！我们按边长从小到大分成 1×1、2×2、3×3 三类来数！",
+              "和上一题不同，正方形必须长和宽相等，所以不能直接用“横线段 × 竖线段”！先看看这块 4 列、3 行的方格图：你会先数小正方形，还是先框一个大正方形？怎样数才能不重不漏？",
             activeFormulaIndices: [],
             liveStats: [
               { label: "方格规格", value: "4 列 × 3 行" },
@@ -639,7 +639,7 @@ export const countFiguresLesson: MathLesson = {
               gridRows: 3,
               highlightSpan: 0,
               showCountSummary: false,
-              annotation: "原始条件：4 列 3 行方格图，按边长 1×1、2×2、3×3 分类数正方形",
+              annotation: "原始条件：4 列 3 行方格图，只数长和宽相等的正方形",
             },
           },
           {
@@ -705,7 +705,7 @@ export const countFiguresLesson: MathLesson = {
             tag: "规律提炼",
             title: "记住这个超酷的“双降乘积和”：4×3 + 3×2 + 2×1！",
             narration:
-              "以后遇到 m 列 n 行方格图数正方形，直接从 m×n 开始，两个因数每次同时减 1 连加，直到其中一边减到 1 为止！如果是 n×n 正方形网格，就是著名的平方和 1² + 2² + … + n²！",
+              "记住这块 4 列、3 行方格的算式：4×3 + 3×2 + 2×1。列数和行数每次同时少 1，一直加到有一边变成 1 为止。下次换成 5 列、4 行，也可以照着这个样子接着数！",
             activeFormulaIndices: [0, 1, 2],
             liveStats: [
               { label: "正方形总数", value: "20 个", tone: "coral" },

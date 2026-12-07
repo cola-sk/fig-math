@@ -218,7 +218,7 @@ export const substitutionLesson: MathLesson = {
               liveStats: [
                 { label: "1 狗等于", value: `${catPerDog} 猫` },
                 { label: "1 猫等于", value: `${duckPerCat} 鸭` },
-                { label: "中间桥梁", value: "小猫", tone: "teal" },
+                { label: "中间桥梁", value: "?", tone: "teal" },
                 { label: "1 狗 = ? 鸭", value: "? 只", tone: "coral" },
               ],
               sceneState: {

@@ -1,6 +1,6 @@
 import type { LessonStep, StepCheckpoint } from "../types/lesson";
 
-type TeachingStep = Pick<LessonStep, "title" | "narration" | "sceneState"> &
+export type TeachingStep = Pick<LessonStep, "title" | "narration" | "sceneState"> &
   Partial<Omit<LessonStep, "step" | "title" | "narration" | "sceneState">>;
 
 export function teachingSteps(stages: TeachingStep[]): LessonStep[] {
