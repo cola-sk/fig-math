@@ -308,6 +308,27 @@ describe("FigMath core curriculum & 5-edition mapping integrity", () => {
       expect(beadStep1.sceneState.annotation).not.toContain("每 5 颗");
     }
 
+    // Equal-share Step 1 shows only the raw two rows: no alignment/surplus guide or trial-move button.
+    for (const equalVariantId of ["example", "var-2"]) {
+      const step1 = variant("equal-share", equalVariantId).step1;
+      expect(
+        `${step1.title}${step1.narration}${step1.tipBody ?? ""}`,
+        `equal-share/${equalVariantId} Step 1 should not reveal the surplus`,
+      ).not.toContain("多出");
+      expect(step1.narration, `equal-share/${equalVariantId} Step 1 should stay observational`)
+        .not.toContain("按钮");
+      if (step1.sceneState.kind === "segment-bar" && step1.sceneState.dotVisual) {
+        expect(
+          step1.sceneState.dotVisual.showAlignmentGuide,
+          `equal-share/${equalVariantId} Step 1 alignment guide must be hidden`,
+        ).toBe(false);
+        expect(
+          step1.sceneState.dotVisual.interactive,
+          `equal-share/${equalVariantId} Step 1 trial-move interaction must be hidden`,
+        ).toBe(false);
+      }
+    }
+
     // Step 1 only restates climb/slide amounts; net climb is revealed from Step 2.
     const wellStep1 = variant("well-climb", "example").step1;
     expect(`${wellStep1.title}${wellStep1.narration}${wellStep1.tipBody ?? ""}`)

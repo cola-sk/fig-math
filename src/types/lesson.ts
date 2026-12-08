@@ -117,6 +117,10 @@ export interface SegmentBarSceneState {
     /** Number of tokens flying from row1 to row2 in this step */
     movedCount: number;
     showSplitGuide?: boolean;
+    /** Show the alignment guide that separates the equal part from the surplus; false for pure Step-1 scenes */
+    showAlignmentGuide?: boolean;
+    /** Allow learners to trial-move tokens before the lesson reveals the transformation */
+    interactive?: boolean;
   };
   busVisual?: {
     initial: number;

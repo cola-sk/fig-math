@@ -72,6 +72,8 @@ export function SegmentBarEngine({ scene }: { scene: SegmentBarSceneState }) {
     scene.dotVisual?.row2Count,
     scene.dotVisual?.movedCount,
     scene.dotVisual?.showSplitGuide,
+    scene.dotVisual?.showAlignmentGuide,
+    scene.dotVisual?.interactive,
   ]);
 
   // Flat 2D storybook bus stop scene for Bus Ride lessons
@@ -553,6 +555,8 @@ export function SegmentBarEngine({ scene }: { scene: SegmentBarSceneState }) {
       row2Count,
       movedCount,
       showSplitGuide,
+      showAlignmentGuide = true,
+      interactive = true,
     } = scene.dotVisual;
 
     const effectiveMoved = movedCount > 0 ? movedCount : tryMoved;
@@ -573,7 +577,7 @@ export function SegmentBarEngine({ scene }: { scene: SegmentBarSceneState }) {
     const currentGap = keptRow1 - nowRow2;
 
     const dotControls =
-      movedCount === 0 && maxTryMove > 0 ? (
+      interactive && movedCount === 0 && maxTryMove > 0 ? (
         <>
           <Button
             type="button"
@@ -597,8 +601,9 @@ export function SegmentBarEngine({ scene }: { scene: SegmentBarSceneState }) {
         </>
       ) : undefined;
 
-    const dotCaption =
-      movedCount > 0
+    const dotCaption = !interactive
+      ? `${row1Label}有 ${row1Count} 个，${row2Label}有 ${row2Count} 个。`
+      : movedCount > 0
         ? `已经移动了 ${movedCount} ${unitName}：${row1Label}剩 ${keptRow1} 个，${row2Label}有 ${nowRow2} 个${keptRow1 === nowRow2 ? "，两排完全对齐一样多啦！" : "。"}`
         : tryMoved === 0
           ? `${row1Label}有 ${row1Count} 个，${row2Label}有 ${row2Count} 个。点上方按钮一颗一颗往下移，看看每移 1 个，两排相差会缩小几个！`
@@ -665,7 +670,7 @@ export function SegmentBarEngine({ scene }: { scene: SegmentBarSceneState }) {
         </text>
 
         {/* Alignment dashed line after baseOverlap */}
-        {baseOverlap > 0 && (
+        {showAlignmentGuide && baseOverlap > 0 && (
           <line
             x1={startX + baseOverlap * stepX - stepX * 0.5}
             y1={yRow1 - 36}

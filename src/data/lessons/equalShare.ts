@@ -57,20 +57,19 @@ export const equalShareLesson: MathLesson = {
           ],
           steps: teachingSteps([
             {
-              tag: "审题动手",
-              title: `小明比小红多 ${diff} 颗，如果全给小红会怎样？`,
-              narration: `小明有 ${row1} 颗糖，小红有 ${row2} 颗糖。很多小朋友会脱口而出“给 ${diff} 颗”！先点画布下方按钮，试着一颗一颗往下移，看看如果把多出的全给了小红会发生什么？`,
+              tag: "审题画图",
+              title: "先读题：小明和小红各有多少颗糖？",
+              narration: `小明有 ${row1} 颗糖，小红有 ${row2} 颗糖。题目要我们找出：小明给小红几颗后，两人的糖才同样多？先只把两排糖果和题干条件对上，不急着移动、也不急着算。`,
               activeFormulaIndices: [],
               liveStats: [
                 { label: "小明原有", value: `${row1} 颗`, tone: "coral" },
                 { label: "小红原有", value: `${row2} 颗`, tone: "teal" },
-                { label: "多出的糖", value: "? 颗" },
                 { label: "要给几颗", value: "? 颗" },
               ],
               sceneState: {
                 kind: "segment-bar",
                 visualMode: "dots",
-                annotation: `比一比：小明 ${row1} 颗，小红 ${row2} 颗（点下方按钮试着移一移！）`,
+                annotation: `题目条件：小明 ${row1} 颗，小红 ${row2} 颗；给几颗后两人同样多？`,
                 dotVisual: {
                   unitName: "颗糖",
                   row1Label: "小明",
@@ -79,6 +78,8 @@ export const equalShareLesson: MathLesson = {
                   row2Count: row2,
                   movedCount: 0,
                   showSplitGuide: false,
+                  showAlignmentGuide: false,
+                  interactive: false,
                 },
                 rows: [],
               },
@@ -433,9 +434,9 @@ export const equalShareLesson: MathLesson = {
           ],
           steps: teachingSteps([
             {
-              tag: "审题猜想",
-              title: `姐姐给妹妹 ${give} 朵后，两人的差距只缩小 ${give} 朵吗？`,
-              narration: `姐姐原来有 ${row1} 朵，妹妹原来有 ${row2} 朵。如果姐姐送给妹妹 ${give} 朵，点下方按钮试着移 ${give} 朵下去，观察两人的差距变小了几朵？`,
+              tag: "审题画图",
+              title: "先读题：姐姐和妹妹各有多少朵花？",
+              narration: `姐姐原来有 ${row1} 朵小红花，妹妹原来有 ${row2} 朵小红花。题目说姐姐送给妹妹 ${give} 朵后，问姐姐还比妹妹多几朵。先只把原来的两排花和题干条件看清楚，不急着移动。`,
               activeFormulaIndices: [],
               liveStats: [
                 { label: "姐姐原有", value: `${row1} 朵`, tone: "coral" },
@@ -446,7 +447,7 @@ export const equalShareLesson: MathLesson = {
               sceneState: {
                 kind: "segment-bar",
                 visualMode: "dots",
-                annotation: `点下方按钮移 ${give} 朵下去，观察差距缩小了几朵！`,
+                annotation: `题目条件：姐姐 ${row1} 朵，妹妹 ${row2} 朵；送给 ${give} 朵后还多几朵？`,
                 dotVisual: {
                   unitName: "朵花",
                   row1Label: "姐姐",
@@ -455,6 +456,8 @@ export const equalShareLesson: MathLesson = {
                   row2Count: row2,
                   movedCount: 0,
                   showSplitGuide: false,
+                  showAlignmentGuide: false,
+                  interactive: false,
                 },
                 rows: [],
               },

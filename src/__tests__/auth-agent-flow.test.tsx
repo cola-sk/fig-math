@@ -2,6 +2,10 @@ import { act, render, screen, waitFor } from "@testing-library/react";
 import { createAgent } from "@ui-sdk/react/agent";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { App } from "../App";
+import {
+  SESSION_CHECK_INTERVAL_MS,
+  SESSION_CHECK_MIN_GAP_MS,
+} from "../auth/AuthContext";
 
 const agent = createAgent();
 const jsonResponse = (body: unknown, status = 200) =>
@@ -48,7 +52,12 @@ describe("login and single-session UI flow", () => {
   });
 
   afterEach(() => {
+    vi.useRealTimers();
     vi.unstubAllGlobals();
+    Object.defineProperty(document, "visibilityState", {
+      configurable: true,
+      value: "visible",
+    });
   });
 
   it("logs in and logs out through agent.act()", async () => {
@@ -108,5 +117,172 @@ describe("login and single-session UI flow", () => {
       expect(screen.getByText("请先登录")).toBeTruthy(),
     );
     expect(screen.queryByText("排队与方阵问题")).toBeNull();
+  });
+
+  it("logs out automatically on the 60s foreground heartbeat when another device logs in", async () => {
+    vi.useFakeTimers({ shouldAdvanceTime: true });
+    let meCallCount = 0;
+    fetchMock.mockImplementation(async (input: RequestInfo | URL, init?: RequestInit) => {
+      const path = new URL(input.toString(), "http://localhost").pathname;
+      if (path === "/api/me") {
+        meCallCount += 1;
+        if (meCallCount === 1) {
+          return jsonResponse({ error: "请先登录" }, 401);
+        }
+        return jsonResponse(
+          { error: "登录已失效，可能账号已在其他设备登录" },
+          401,
+        );
+      }
+      if (path === "/api/login" && init?.method === "POST") {
+        return jsonResponse({ user });
+      }
+      throw new Error(`Unexpected request: ${init?.method ?? "GET"} ${path}`);
+    });
+
+    render(<App />);
+    await waitFor(() =>
+      expect(screen.getByRole("heading", { name: "登录图数实验室" })).toBeTruthy(),
+    );
+
+    await act(() =>
+      agent.act({
+        steps: [
+          { ref: "用户名", action: "setValue", args: ["teacher"] },
+          { ref: "密码", action: "setValue", args: ["secret123"] },
+          { ref: "登录", action: "press" },
+        ],
+      }),
+    );
+
+    await waitFor(() => expect(screen.getByText("teacher")).toBeTruthy());
+    expect(meCallCount).toBe(1);
+
+    await act(async () => {
+      await vi.advanceTimersByTimeAsync(SESSION_CHECK_INTERVAL_MS);
+    });
+
+    expect(meCallCount).toBe(2);
+    expect(screen.getByRole("heading", { name: "登录图数实验室" })).toBeTruthy();
+    expect(
+      screen.getByText("登录已失效，可能账号已在其他设备登录"),
+    ).toBeTruthy();
+  });
+
+  it("keeps the user signed in if the 60s heartbeat hits a transient 500 error", async () => {
+    vi.useFakeTimers({ shouldAdvanceTime: true });
+    let meCallCount = 0;
+    fetchMock.mockImplementation(async (input: RequestInfo | URL, init?: RequestInit) => {
+      const path = new URL(input.toString(), "http://localhost").pathname;
+      if (path === "/api/me") {
+        meCallCount += 1;
+        if (meCallCount === 1) {
+          return jsonResponse({ error: "请先登录" }, 401);
+        }
+        return jsonResponse({ error: "读取登录状态失败" }, 500);
+      }
+      if (path === "/api/login" && init?.method === "POST") {
+        return jsonResponse({ user });
+      }
+      throw new Error(`Unexpected request: ${init?.method ?? "GET"} ${path}`);
+    });
+
+    render(<App />);
+    await waitFor(() =>
+      expect(screen.getByRole("heading", { name: "登录图数实验室" })).toBeTruthy(),
+    );
+
+    await act(() =>
+      agent.act({
+        steps: [
+          { ref: "用户名", action: "setValue", args: ["teacher"] },
+          { ref: "密码", action: "setValue", args: ["secret123"] },
+          { ref: "登录", action: "press" },
+        ],
+      }),
+    );
+
+    await waitFor(() => expect(screen.getByText("teacher")).toBeTruthy());
+
+    await act(async () => {
+      await vi.advanceTimersByTimeAsync(SESSION_CHECK_INTERVAL_MS);
+    });
+
+    expect(meCallCount).toBe(2);
+    expect(screen.getByText("teacher")).toBeTruthy();
+    expect(screen.queryByRole("heading", { name: "登录图数实验室" })).toBeNull();
+  });
+
+  it("pauses heartbeat while tab is hidden and checks immediately on return", async () => {
+    vi.useFakeTimers({ shouldAdvanceTime: true });
+    let meCallCount = 0;
+    let shouldKick = false;
+    fetchMock.mockImplementation(async (input: RequestInfo | URL, init?: RequestInit) => {
+      const path = new URL(input.toString(), "http://localhost").pathname;
+      if (path === "/api/me") {
+        meCallCount += 1;
+        if (meCallCount === 1) {
+          return jsonResponse({ error: "请先登录" }, 401);
+        }
+        if (shouldKick) {
+          return jsonResponse(
+            { error: "登录已失效，可能账号已在其他设备登录" },
+            401,
+          );
+        }
+        return jsonResponse({ user });
+      }
+      if (path === "/api/login" && init?.method === "POST") {
+        return jsonResponse({ user });
+      }
+      throw new Error(`Unexpected request: ${init?.method ?? "GET"} ${path}`);
+    });
+
+    render(<App />);
+    await waitFor(() =>
+      expect(screen.getByRole("heading", { name: "登录图数实验室" })).toBeTruthy(),
+    );
+
+    await act(() =>
+      agent.act({
+        steps: [
+          { ref: "用户名", action: "setValue", args: ["teacher"] },
+          { ref: "密码", action: "setValue", args: ["secret123"] },
+          { ref: "登录", action: "press" },
+        ],
+      }),
+    );
+
+    await waitFor(() => expect(screen.getByText("teacher")).toBeTruthy());
+    expect(meCallCount).toBe(1);
+
+    Object.defineProperty(document, "visibilityState", {
+      configurable: true,
+      value: "hidden",
+    });
+    await act(async () => {
+      document.dispatchEvent(new Event("visibilitychange"));
+      await vi.advanceTimersByTimeAsync(SESSION_CHECK_INTERVAL_MS * 2);
+    });
+
+    expect(meCallCount).toBe(1);
+
+    shouldKick = true;
+    Object.defineProperty(document, "visibilityState", {
+      configurable: true,
+      value: "visible",
+    });
+    await act(async () => {
+      await vi.advanceTimersByTimeAsync(SESSION_CHECK_MIN_GAP_MS);
+      document.dispatchEvent(new Event("visibilitychange"));
+    });
+
+    await waitFor(() =>
+      expect(screen.getByRole("heading", { name: "登录图数实验室" })).toBeTruthy(),
+    );
+    expect(meCallCount).toBe(2);
+    expect(
+      screen.getByText("登录已失效，可能账号已在其他设备登录"),
+    ).toBeTruthy();
   });
 });

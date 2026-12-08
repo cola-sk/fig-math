@@ -177,6 +177,15 @@ describe("FigMath agent-ready flows (jsdom)", () => {
       "移多补少",
     );
 
+    // Step 1 stays observational; the trial-move interaction starts from Step 2.
+    expect(visibleControls().map((c) => c.label)).not.toContain(
+      "试着从第一行移 1 个到第二行",
+    );
+    const next = await act(() =>
+      agent.act({ steps: [{ ref: "下一步", action: "press" }] }),
+    );
+    expect(next.ok, next.error?.message).toBe(true);
+
     // Hands-on interactive candy-moving button works and shrinks gap by 2 per click
     const controls = visibleControls();
     expect(controls.map((c) => c.label)).toContain(
