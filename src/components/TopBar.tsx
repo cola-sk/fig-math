@@ -107,13 +107,13 @@ function formatTrialRemaining(expiresAt?: string | null): string | null {
   if (!expiresAt) return null;
   const remainingMs = new Date(expiresAt).getTime() - Date.now();
   if (Number.isNaN(remainingMs)) return null;
-  if (remainingMs <= 0) return "试用已到期";
+  if (remainingMs <= 0) return "试用期已到期";
   const dayMs = 24 * 60 * 60 * 1000;
   if (remainingMs < dayMs) {
     const hours = Math.max(1, Math.ceil(remainingMs / (60 * 60 * 1000)));
-    return `试用剩 ${hours} 小时`;
+    return `试用期剩 ${hours} 小时`;
   }
-  return `试用剩 ${Math.ceil(remainingMs / dayMs)} 天`;
+  return `试用期剩 ${Math.ceil(remainingMs / dayMs)} 天`;
 }
 
 export function TopBar({
@@ -685,7 +685,14 @@ export function TopBar({
                 {username}
               </span>
               {trialLabel && (
-                <span className="mr-2 hidden rounded-md bg-[var(--accent-amber-soft)] px-1.5 py-0.5 text-[10px] font-bold text-[var(--accent-amber)] md:inline-block">
+                <span
+                  title={
+                    userExpiresAt
+                      ? `试用期截止：${new Date(userExpiresAt).toLocaleString("zh-CN")}`
+                      : undefined
+                  }
+                  className="mr-2 hidden rounded-md bg-[var(--accent-amber-soft)] px-1.5 py-0.5 text-[10px] font-bold text-[var(--accent-amber)] sm:inline-block"
+                >
                   {trialLabel}
                 </span>
               )}

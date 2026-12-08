@@ -660,7 +660,7 @@ export const oddEvenLesson: MathLesson = {
             tag: "审题猜想",
             title: "总共 15 颗糖，想让哥哥比弟弟多 4 颗，先猜猜能分出来吗？",
             narration:
-              "这次问的是“能不能办到”！总共 15 颗糖，哥哥要比弟弟多 4 颗，且不能掰半颗。试着像和差问题那样想：先把哥哥多出来的 4 颗放进哥哥手里，剩下的糖还能平分给哥弟俩吗？",
+              "这次问的是“能不能办到”！妈妈一共有 15 颗完整糖果，要分给哥哥和弟弟，且哥哥必须比弟弟正好多 4 颗，不能把糖掰成半颗。先不急着动手分，猜一猜这个要求能办到吗？",
             activeFormulaIndices: [],
             liveStats: [
               { label: "总数 / 差", value: "15 颗 / 多 4 颗" },
@@ -671,9 +671,9 @@ export const oddEvenLesson: MathLesson = {
               mode: "permutation",
               annotation: "原始条件：共 15 颗整糖，哥哥比弟弟多 4 颗，能不能分出来？",
               cards: [
-                { id: "t", text: "总和 15 (单数)", tone: "coral" },
-                { id: "d", text: "相差 4 (双数)", tone: "teal" },
-                { id: "q", text: "能分吗？", tone: "blue" },
+                { id: "t", text: "总和 15 颗", tone: "muted" },
+                { id: "d", text: "相差 4 颗", tone: "muted" },
+                { id: "q", text: "能分吗？", tone: "muted" },
               ],
             },
           },

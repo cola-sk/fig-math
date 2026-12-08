@@ -94,6 +94,7 @@ describe("login and single-session UI flow", () => {
       ),
     );
     expect(screen.getByText("teacher")).toBeTruthy();
+    expect(screen.queryByText(/试用期/)).toBeNull();
 
     const logout = await act(() =>
       agent.act({ steps: [{ ref: "退出登录", action: "press" }] }),
@@ -210,6 +211,7 @@ describe("login and single-session UI flow", () => {
 
     expect(meCallCount).toBe(2);
     expect(screen.getByText("teacher")).toBeTruthy();
+    expect(screen.queryByText(/试用期/)).toBeNull();
     expect(screen.queryByRole("heading", { name: "登录图数实验室" })).toBeNull();
   });
 
@@ -328,7 +330,7 @@ describe("login and single-session UI flow", () => {
     );
 
     await waitFor(() => expect(screen.getByText("trial_kid")).toBeTruthy());
-    expect(screen.getByText("试用剩 3 天")).toBeTruthy();
+    expect(screen.getByText("试用期剩 3 天")).toBeTruthy();
 
     await act(async () => {
       await vi.advanceTimersByTimeAsync(SESSION_CHECK_INTERVAL_MS);

@@ -308,6 +308,50 @@ describe("FigMath core curriculum & 5-edition mapping integrity", () => {
       expect(beadStep1.sceneState.annotation).not.toContain("每 5 颗");
     }
 
+    // Grade 1 Step 1 stays observational and avoids parity/size color-category spoilers.
+    const oddEvenLesson = LESSONS.find((l) => l.id === "odd-even")!;
+    for (const v of oddEvenLesson.variants) {
+      const step1 = v.build(v.defaultParams).steps[0];
+      expect(
+        `${step1.title}${step1.narration}`,
+        `odd-even/${v.id} Step 1 should not classify key numbers as odd/even`,
+      ).not.toMatch(/\(单数\)|\(双数\)/);
+      if (step1.sceneState.kind === "combo-visual") {
+        expect(
+          step1.sceneState.annotation ?? "",
+          `odd-even/${v.id} Step 1 annotation should not classify key numbers`,
+        ).not.toMatch(/\(单数\)|\(双数\)/);
+      }
+      if (step1.sceneState.kind === "combo-visual" && step1.sceneState.oddEvenSpec) {
+        expect(
+          step1.sceneState.oddEvenSpec.showPairs,
+          `odd-even/${v.id} Step 1 should not pre-group pairs`,
+        ).toBeFalsy();
+        expect(
+          step1.sceneState.oddEvenSpec.hideResult,
+          `odd-even/${v.id} Step 1 should hide the result`,
+        ).toBe(true);
+      }
+      if (step1.sceneState.kind === "combo-visual") {
+        for (const card of step1.sceneState.cards ?? []) {
+          expect(card.text, `odd-even/${v.id} Step 1 cards should not label odd/even`).not.toMatch(
+            /单数|双数/,
+          );
+        }
+      }
+    }
+
+    const countFiguresLesson = LESSONS.find((l) => l.id === "count-figures")!;
+    for (const v of countFiguresLesson.variants) {
+      const step1 = v.build(v.defaultParams).steps[0];
+      if (step1.sceneState.kind === "count-diagram") {
+        expect(
+          step1.sceneState.highlightSpan,
+          `count-figures/${v.id} Step 1 should not highlight a size category`,
+        ).toBe(0);
+      }
+    }
+
     // Equal-share Step 1 shows only the raw two rows: no alignment/surplus guide or trial-move button.
     for (const equalVariantId of ["example", "var-1", "var-2"]) {
       const step1 = variant("equal-share", equalVariantId).step1;
