@@ -36,9 +36,10 @@ pnpm dev:auth
 
 ```bash
 pnpm server     # 只启动登录后端（SQLite + 单活跃会话）
-pnpm user:add -- <用户名>                # 新增用户，默认 3 天试用期
+pnpm user:add -- <用户名>                # 默认写入 Vercel/Neon 线上库（3 天试用期；自动读取 .env.local / server/.env 中的 DATABASE_URL）
 pnpm user:add -- <用户名> --days 7       # 指定 7 天试用期
 pnpm user:add -- <用户名> --permanent    # 创建永久有效账号
+pnpm user:add -- <用户名> --sqlite       # 显式写入本地 SQLite（data/auth.db）
 pnpm build       # TypeScript 检查并构建到 dist/
 pnpm start       # 构建并由后端同时提供静态页面与 API
 pnpm test        # 运行 Vitest + jsdom 测试

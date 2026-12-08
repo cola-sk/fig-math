@@ -10,7 +10,29 @@ export type ParsedCreateUserArgs =
       username: string;
       trialDays: number | null;
       forceSqlite: boolean;
+      databaseUrl: string;
     };
+
+export interface ResolvePostgresUrlOptions {
+  env?: Record<string, string | undefined>;
+  cwd?: string;
+  explicitUrl?: string;
+}
+
+export interface ResolvePostgresUrlResult {
+  url: string;
+  source: string | null;
+  redactedSources: string[];
+}
+
+export interface PoolLike {
+  query: (
+    sql: string,
+    params?: unknown[],
+  ) => Promise<{ rows: unknown[]; rowCount?: number | null }>;
+  end: () => Promise<void>;
+  on?: (event: string, listener: (error: unknown) => void) => void;
+}
 
 export interface CreateUserOptions {
   username: string;
@@ -18,7 +40,10 @@ export interface CreateUserOptions {
   forceSqlite?: boolean;
   dbPath?: string;
   databaseUrl?: string;
+  env?: Record<string, string | undefined>;
+  cwd?: string;
   nowMs?: number;
+  createPool?: (connectionString: string) => PoolLike;
 }
 
 export interface CreateUserResult {
@@ -27,8 +52,13 @@ export interface CreateUserResult {
   trialDays: number | null;
   expiresAt: string | null;
   storage: "postgres" | "sqlite";
+  source: string | null;
 }
 
+export function isValidPostgresUrl(value: string): boolean;
+export function resolvePostgresUrl(
+  options?: ResolvePostgresUrlOptions,
+): ResolvePostgresUrlResult;
 export function parseCreateUserArgs(rawArgs: string[]): ParsedCreateUserArgs;
 export function computeExpiresAtMs(
   trialDays: number | null | undefined,

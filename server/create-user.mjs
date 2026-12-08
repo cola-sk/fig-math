@@ -1,5 +1,5 @@
 import { randomInt } from "node:crypto";
-import { mkdirSync } from "node:fs";
+import { existsSync, mkdirSync, readFileSync } from "node:fs";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 import bcrypt from "bcryptjs";
@@ -10,24 +10,134 @@ export const DEFAULT_TRIAL_DAYS = 3;
 export const MAX_TRIAL_DAYS = 3650;
 export const DAY_MS = 24 * 60 * 60 * 1000;
 
+const POSTGRES_URL_KEYS = [
+  "DATABASE_URL",
+  "POSTGRES_URL",
+  "DATABASE_URL_UNPOOLED",
+  "POSTGRES_URL_NON_POOLING",
+];
+
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const projectRoot = path.resolve(__dirname, "..");
 const defaultDbPath = path.join(projectRoot, "data", "auth.db");
 
 export const CREATE_USER_USAGE = [
-  "用法: pnpm user:add -- <用户名> [--days <天数> | --permanent] [--sqlite]",
+  "用法: pnpm user:add -- <用户名> [--days <天数> | --permanent] [--database-url <URL>] [--sqlite]",
+  "",
+  "默认写入 Vercel 线上 Neon PostgreSQL（自动从环境变量、.env.local 或 server/.env 读取 DATABASE_URL）。",
+  "仅当显式传入 --sqlite 时才写入本地 data/auth.db。",
   "",
   "选项:",
   `  --days <天数>, --trial <天数>  指定试用期天数（默认 ${DEFAULT_TRIAL_DAYS} 天，最大 ${MAX_TRIAL_DAYS} 天）`,
   "  --permanent, --forever         创建永久有效账号",
-  "  --sqlite                       强制写入本地 SQLite（即使配置了 DATABASE_URL）",
+  "  --database-url <URL>           显式指定线上 PostgreSQL 连接串",
+  "  --sqlite                       显式写入本地 SQLite（data/auth.db）",
   "  -h, --help                     显示帮助信息",
   "",
   "示例:",
-  "  pnpm user:add -- alice                  # 默认 3 天试用期",
-  "  pnpm user:add -- alice --days 7         # 7 天试用期",
-  "  pnpm user:add -- alice --permanent      # 永久账号",
+  "  pnpm user:add -- alice                  # 写入线上库，默认 3 天试用期",
+  "  pnpm user:add -- alice --days 7         # 写入线上库，7 天试用期",
+  "  pnpm user:add -- alice --permanent      # 写入线上库，永久账号",
+  "  pnpm user:add -- alice --sqlite         # 写入本地 SQLite",
 ].join("\n");
+
+export function isValidPostgresUrl(value) {
+  return /^postgres(ql)?:\/\//i.test(String(value ?? "").trim());
+}
+
+function stripMatchingQuotes(value) {
+  const trimmed = value.trim();
+  if (
+    trimmed.length >= 2 &&
+    ((trimmed.startsWith('"') && trimmed.endsWith('"')) ||
+      (trimmed.startsWith("'") && trimmed.endsWith("'")))
+  ) {
+    return trimmed.slice(1, -1).trim();
+  }
+  return trimmed;
+}
+
+function parseEnvFile(filePath) {
+  if (!existsSync(filePath)) return {};
+
+  const parsed = {};
+  const content = readFileSync(filePath, "utf8");
+  for (const rawLine of content.split(/\r?\n/)) {
+    const line = rawLine.trim();
+    if (!line || line.startsWith("#")) continue;
+
+    const normalized = line.startsWith("export ")
+      ? line.slice("export ".length).trim()
+      : line;
+    const eqIndex = normalized.indexOf("=");
+    if (eqIndex <= 0) continue;
+
+    const key = normalized.slice(0, eqIndex).trim();
+    const rawValue = normalized.slice(eqIndex + 1);
+    parsed[key] = stripMatchingQuotes(rawValue);
+  }
+  return parsed;
+}
+
+export function resolvePostgresUrl({
+  env = process.env,
+  cwd = projectRoot,
+  explicitUrl = "",
+} = {}) {
+  const redactedSources = [];
+  const candidates = [];
+
+  if (explicitUrl) {
+    candidates.push({ source: "--database-url", value: explicitUrl });
+  }
+
+  for (const key of POSTGRES_URL_KEYS) {
+    if (env[key]) {
+      candidates.push({ source: `环境变量 ${key}`, value: env[key] });
+    }
+  }
+
+  const envFiles = [
+    { label: ".env.local", filePath: path.join(cwd, ".env.local") },
+    { label: "server/.env", filePath: path.join(cwd, "server", ".env") },
+    { label: ".env.vercel", filePath: path.join(cwd, ".env.vercel") },
+    { label: ".env", filePath: path.join(cwd, ".env") },
+  ];
+
+  for (const envFile of envFiles) {
+    const values = parseEnvFile(envFile.filePath);
+    for (const key of POSTGRES_URL_KEYS) {
+      if (values[key]) {
+        candidates.push({
+          source: `${envFile.label} (${key})`,
+          value: values[key],
+        });
+      }
+    }
+  }
+
+  for (const candidate of candidates) {
+    const trimmed = stripMatchingQuotes(candidate.value);
+    if (!trimmed) continue;
+    if (trimmed === "[SENSITIVE]") {
+      redactedSources.push(candidate.source);
+      continue;
+    }
+    if (isValidPostgresUrl(trimmed)) {
+      return {
+        url: trimmed,
+        source: candidate.source,
+        redactedSources,
+      };
+    }
+  }
+
+  return {
+    url: "",
+    source: null,
+    redactedSources,
+  };
+}
 
 function parseTrialDaysValue(rawValue) {
   const normalized = rawValue.trim().toLowerCase();
@@ -50,6 +160,7 @@ export function parseCreateUserArgs(rawArgs) {
   let sawPermanent = false;
   let sawDays = false;
   let forceSqlite = false;
+  let databaseUrl = "";
 
   for (let i = 0; i < args.length; i += 1) {
     const arg = args[i];
@@ -69,6 +180,25 @@ export function parseCreateUserArgs(rawArgs) {
 
     if (arg === "--sqlite") {
       forceSqlite = true;
+      continue;
+    }
+
+    if (arg === "--database-url") {
+      const nextValue = args[i + 1];
+      if (!nextValue || nextValue.startsWith("-")) {
+        throw new Error("--database-url 后需要提供 PostgreSQL 连接串。");
+      }
+      i += 1;
+      databaseUrl = nextValue.trim();
+      continue;
+    }
+
+    if (arg.startsWith("--database-url=")) {
+      const [, rawValue = ""] = arg.split("=", 2);
+      databaseUrl = rawValue.trim();
+      if (!databaseUrl) {
+        throw new Error("--database-url= 后需要提供 PostgreSQL 连接串。");
+      }
       continue;
     }
 
@@ -138,6 +268,7 @@ export function parseCreateUserArgs(rawArgs) {
     username,
     trialDays,
     forceSqlite,
+    databaseUrl,
   };
 }
 
@@ -161,10 +292,11 @@ export async function createUser({
   trialDays = DEFAULT_TRIAL_DAYS,
   forceSqlite = false,
   dbPath = process.env.FIGMATH_DB_PATH ?? defaultDbPath,
-  databaseUrl = process.env.DATABASE_URL?.trim() ||
-    process.env.POSTGRES_URL?.trim() ||
-    "",
+  databaseUrl = "",
+  env = process.env,
+  cwd = projectRoot,
   nowMs = Date.now(),
+  createPool,
 }) {
   const password = generatePassword();
   const passwordHash = await bcrypt.hash(password, 12);
@@ -172,12 +304,50 @@ export async function createUser({
   const expiresAtIso =
     expiresAtMs === null ? null : new Date(expiresAtMs).toISOString();
 
-  if (!forceSqlite && databaseUrl) {
-    const pool = new Pool({
-      connectionString: databaseUrl,
-      max: 1,
-      connectionTimeoutMillis: 10_000,
+  if (!forceSqlite) {
+    const resolved = resolvePostgresUrl({
+      env,
+      cwd,
+      explicitUrl: databaseUrl,
     });
+
+    if (!resolved.url) {
+      if (resolved.redactedSources.length > 0) {
+        throw new Error(
+          [
+            `未找到可用的线上 PostgreSQL 连接串（${resolved.redactedSources.join("、")} 中的值被 Vercel 脱敏为 "[SENSITIVE]"）。`,
+            "请从 Vercel Dashboard（Storage → Neon）或 Neon 控制台复制真实 DATABASE_URL：",
+            "  1) 写入 .env.local 或 server/.env：DATABASE_URL=postgresql://...",
+            '  2) 或临时传参运行：DATABASE_URL="postgresql://..." pnpm user:add -- <用户名>',
+            "  3) 如只需创建本地 SQLite 测试账号，请显式加参数：pnpm user:add -- <用户名> --sqlite",
+          ].join("\n"),
+        );
+      }
+
+      throw new Error(
+        [
+          "未找到线上 PostgreSQL 连接串（DATABASE_URL）。",
+          "请先在 .env.local 或 server/.env 中配置 DATABASE_URL=postgresql://...，或传参：",
+          '  DATABASE_URL="postgresql://..." pnpm user:add -- <用户名>',
+          "如只需创建本地 SQLite 测试账号，请显式加参数：pnpm user:add -- <用户名> --sqlite",
+        ].join("\n"),
+      );
+    }
+
+    const pool = createPool
+      ? createPool(resolved.url)
+      : new Pool({
+          connectionString: resolved.url,
+          max: 1,
+          connectionTimeoutMillis: 15_000,
+          query_timeout: 15_000,
+        });
+
+    if (typeof pool.on === "function") {
+      pool.on("error", (error) => {
+        console.error("Unexpected Postgres pool error", error);
+      });
+    }
 
     try {
       await pool.query(`
@@ -218,6 +388,7 @@ export async function createUser({
         trialDays,
         expiresAt: expiresAtIso,
         storage: "postgres",
+        source: resolved.source,
       };
     } finally {
       await pool.end();
@@ -264,6 +435,7 @@ export async function createUser({
       trialDays,
       expiresAt: expiresAtIso,
       storage: "sqlite",
+      source: dbPath,
     };
   } finally {
     db.close();
@@ -293,7 +465,9 @@ async function main() {
         ? "永久有效"
         : `试用 ${result.trialDays} 天（到期时间: ${result.expiresAt}）`;
     const storageLabel =
-      result.storage === "postgres" ? "PostgreSQL (DATABASE_URL)" : "SQLite";
+      result.storage === "postgres"
+        ? `Vercel 线上 PostgreSQL (${result.source ?? "DATABASE_URL"})`
+        : `本地 SQLite (${result.source ?? defaultDbPath})`;
 
     console.log(`已创建用户: ${result.username}`);
     console.log(`初始密码: ${result.password}`);

@@ -13,7 +13,7 @@
     "server": "node --env-file-if-exists=server/.env server/server.mjs",
     "dev:auth": "concurrently \"pnpm run server\" \"pnpm run dev\"",
     "start": "pnpm build && pnpm run server",
-    "user:add": "node --env-file-if-exists=server/.env server/create-user.mjs"
+    "user:add": "node server/create-user.mjs"
   },
   "dependencies": {
     "@ui-sdk/core": "0.1.0-beta.16",
