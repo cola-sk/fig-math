@@ -50,6 +50,7 @@ import {
   CheckCircle2,
   ChevronDown,
   GraduationCap,
+  LogOut,
   Menu,
   Moon,
   Presentation,
@@ -97,6 +98,8 @@ interface TopBarProps {
   onToggleSpeech: (enabled: boolean) => void;
   onEnterTeachingMode: () => void;
   onSelectLesson: (lessonId: string, variantId?: string) => void;
+  username?: string;
+  onLogout?: () => void | Promise<void>;
 }
 
 export function TopBar({
@@ -113,6 +116,8 @@ export function TopBar({
   onToggleSpeech,
   onEnterTeachingMode,
   onSelectLesson,
+  username,
+  onLogout,
 }: TopBarProps) {
   const [drawerOpen, setDrawerOpen] = useState(false);
   const [searchOpen, setSearchOpen] = useState(false);
@@ -658,6 +663,23 @@ export function TopBar({
 
         {/* Right: Teaching Mode + Audio Toggle + Star Counter + Search & Theme */}
         <div className="ml-auto flex shrink-0 items-center gap-2">
+          {username && onLogout && (
+            <div className="flex h-10 items-center overflow-hidden rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-surface)]">
+              <span className="hidden max-w-[120px] truncate px-3 text-xs font-bold text-[var(--ink-secondary)] sm:inline">
+                {username}
+              </span>
+              <Button
+                aria-label="退出登录"
+                onClick={() => void onLogout()}
+                className="inline-flex h-10 cursor-pointer items-center gap-1.5 border-0 border-l border-[var(--border-subtle)] bg-transparent px-3 text-xs font-bold text-[var(--ink-secondary)] transition hover:text-[var(--accent-coral)]"
+              >
+                <LogOut className="h-3.5 w-3.5" aria-hidden="true" />
+                <span className="hidden sm:inline">退出</span>
+                <span className="sr-only">退出登录</span>
+              </Button>
+            </div>
+          )}
+
           <Button
             onClick={onEnterTeachingMode}
             aria-label="进入授课模式"

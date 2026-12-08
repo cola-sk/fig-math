@@ -13,20 +13,31 @@
 
 当前课程以《数学思维训练》（斗半匠）二年级内容为主，并有三、四年级拓展专题。其他教材目录及部分年级内容仍为预留或规划，具体以应用内显示为准。
 
+## 登录与单设备会话
+
+- 登录接口提供 `POST /api/login`、`POST /api/logout`、`GET /api/me`。
+- 密码使用 bcrypt 哈希保存；会话 token 仅以 SHA-256 哈希存入 SQLite。
+- `active_sessions.user_id` 是主键，同一账号新登录会覆盖旧 token；旧页面刷新或下次请求会收到 401 并回到登录页。
+- 会话 cookie 为 `HttpOnly`、`SameSite=Lax`，有效期 7 天；部署到 HTTPS 后在 `server/.env` 中设置 `FIGMATH_SECURE_COOKIES=true`。
+- 首次启动时从 `FIGMATH_ADMIN_USERNAME` / `FIGMATH_ADMIN_PASSWORD` 创建初始账号。`data/` 与 `server/.env` 已忽略提交。
+
 ## 快速开始
 
 需要 Node.js 和 pnpm。项目使用 React 19、TypeScript、Vite、Tailwind CSS 4 和 ui-sdk。
 
 ```bash
 pnpm install
-pnpm dev
+cp server/.env.example server/.env   # 首次使用时设置初始账号密码
+pnpm dev:auth
 ```
 
 打开终端输出的本地地址。其他常用命令：
 
 ```bash
+pnpm server     # 只启动登录后端（SQLite + 单活跃会话）
+pnpm user:add -- <用户名>  # 新增用户；未传密码时自动生成 8 位初始密码
 pnpm build       # TypeScript 检查并构建到 dist/
-pnpm preview     # 预览构建结果
+pnpm start       # 构建并由后端同时提供静态页面与 API
 pnpm test        # 运行 Vitest + jsdom 测试
 pnpm test:e2e    # 运行 Playwright 浏览器测试
 ```
@@ -42,7 +53,9 @@ Playwright 默认在 `127.0.0.1:4173` 启动开发服务器；本地非 CI 环�
 ## 项目结构
 
 ```text
+server/           登录后端、SQLite 会话与初始账号配置
 src/
+  auth/           登录状态与 API 客户端
   data/lessons/   课程目录、专题和变式数据
   types/lesson.ts 课程、步骤、参数及场景类型
   engines/        按场景类型渲染交互图解

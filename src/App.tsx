@@ -8,6 +8,8 @@ import { StepNarrativeCard } from "./components/StepNarrativeCard";
 import { StepStepper } from "./components/StepStepper";
 import { TeachingStage } from "./components/TeachingStage";
 import { TopBar } from "./components/TopBar";
+import { LoginPage } from "./components/LoginPage";
+import { AuthProvider, useAuth } from "./auth/AuthContext";
 import {
   GRADE_CATALOG,
   VISIBLE_LESSONS,
@@ -60,7 +62,7 @@ function parseHash(): RouteState {
   };
 }
 
-export function App() {
+export function FigMathApp() {
   const initial = parseHash();
   const [selectedGrade, setSelectedGrade] = useState<GradeFilter>(() =>
     loadSelectedGrade(),
@@ -78,6 +80,7 @@ export function App() {
   const [progress, setProgress] = useState<ProgressState>(() => loadProgress());
   const [speechEnabled, setSpeechEnabled] = useState(false);
   const [teachingMode, setTeachingMode] = useState(false);
+  const { user, logout } = useAuth();
 
   const lessonsInGrade = useMemo(
     () => getLessonsByGrade(selectedGrade, selectedEdition),
@@ -362,6 +365,8 @@ export function App() {
         onToggleSpeech={setSpeechEnabled}
         onEnterTeachingMode={() => setTeachingMode(true)}
         onSelectLesson={handleSelectLesson}
+        username={user?.username}
+        onLogout={logout}
       />
 
       <main className="mx-auto w-full max-w-[1360px] flex-1 px-4 py-5 sm:px-6 lg:py-6">
@@ -462,6 +467,32 @@ export function App() {
       </main>
     </div>
   );
+}
+
+export function App() {
+  return (
+    <AuthProvider>
+      <AuthGate />
+    </AuthProvider>
+  );
+}
+
+function AuthGate() {
+  const { status } = useAuth();
+
+  if (status === "loading") {
+    return (
+      <main className="flex min-h-dvh items-center justify-center bg-[var(--bg-page)]">
+        <p role="status" className="text-sm font-semibold text-[var(--ink-secondary)]">
+          正在检查登录状态…
+        </p>
+      </main>
+    );
+  }
+
+  if (status === "anonymous") return <LoginPage />;
+
+  return <FigMathApp />;
 }
 
 export default App;

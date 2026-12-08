@@ -1,12 +1,24 @@
 import { act, render, screen, waitFor } from "@testing-library/react";
 import { createAgent } from "@ui-sdk/react/agent";
 import { beforeEach, describe, expect, it } from "vitest";
-import App from "../App";
+import { FigMathApp } from "../App";
+import { AuthProvider } from "../auth/AuthContext";
+import type { AuthUser } from "../auth/types";
 import { StepNarrativeCard } from "../components/StepNarrativeCard";
 import { LESSONS, getLessonsByGrade } from "../data/lessons";
 import { SceneRenderer } from "../engines/SceneRenderer";
 
 const agent = createAgent();
+
+const TEST_USER: AuthUser = { id: 1, username: "teacher" };
+
+function renderAuthenticatedApp() {
+  return render(
+    <AuthProvider initialUser={TEST_USER}>
+      <FigMathApp />
+    </AuthProvider>,
+  );
+}
 
 function visibleControls() {
   const controls = agent
@@ -31,7 +43,7 @@ describe("FigMath agent-ready flows (jsdom)", () => {
   });
 
   it("exposes grade-first ui-sdk controls and defaults to 全部教材 in snapshot()", () => {
-    render(<App />);
+    renderAuthenticatedApp();
     const controls = visibleControls();
     const labels = controls.map((entry) => entry.label);
     for (const expected of [
@@ -57,7 +69,7 @@ describe("FigMath agent-ready flows (jsdom)", () => {
   });
 
   it("filters grade-first with default all editions and covers Grade 1 & 2 in 高斯数学 too", async () => {
-    render(<App />);
+    renderAuthenticatedApp();
 
     // 1. Select Grade 1 first (keeps default 全部教材)
     const g1Res = await act(() =>
@@ -104,7 +116,7 @@ describe("FigMath agent-ready flows (jsdom)", () => {
   });
 
   it("switches lesson, variant, and steps via agent.act()", async () => {
-    render(<App />);
+    renderAuthenticatedApp();
 
     expect(screen.getByRole("heading", { level: 1 }).textContent).toContain(
       "排队与方阵问题",
@@ -153,7 +165,7 @@ describe("FigMath agent-ready flows (jsdom)", () => {
   });
 
   it("covers Grade 1 with interactive 移多补少 (hands-on candy moving) via agent.act()", async () => {
-    render(<App />);
+    renderAuthenticatedApp();
     const g1 = await act(() =>
       agent.act({
         steps: [{ ref: "选择年级", action: "setValue", args: ["1"] }],
@@ -188,7 +200,7 @@ describe("FigMath agent-ready flows (jsdom)", () => {
 
   it("enters teaching mode, steps to formula reveal, and exits via agent.act()", async () => {
     window.history.replaceState(null, "", "#/profit-loss/example/1");
-    render(<App />);
+    renderAuthenticatedApp();
 
     const enter = await act(() =>
       agent.act({
@@ -225,7 +237,7 @@ describe("FigMath agent-ready flows (jsdom)", () => {
 
   it("expands parameter collapsible panel and resets via agent.act()", async () => {
     window.history.replaceState(null, "", "#/sum-multiple/example/1");
-    render(<App />);
+    renderAuthenticatedApp();
 
     const openPanel = await act(() =>
       agent.act({
@@ -266,7 +278,7 @@ describe("all 37 core lessons full journey via agent.act()", () => {
     it(`${lesson.id} base example walks all steps, answers quizzes, and reveals formulas`, async () => {
       const variant = lesson.variants[0];
       window.history.replaceState(null, "", `#/${lesson.id}/${variant.id}/1`);
-      const view = render(<App />);
+      const view = renderAuthenticatedApp();
       const built = variant.build(variant.defaultParams);
 
       expect(view.container.querySelector(".katex")).toBeNull();
@@ -397,7 +409,7 @@ describe("diagram quantities and quiz reset behavior", () => {
 
   it("walks the 6-step 7yo oil barrel cognitive bridge without spoiling lower half weight (now in restore-half)", async () => {
     window.history.replaceState(null, "", "#/restore-half/var-3/1");
-    const view = render(<App />);
+    const view = renderAuthenticatedApp();
 
     // Step 1: no formulas yet
     expect(view.container.querySelector(".katex")).toBeNull();
@@ -480,7 +492,7 @@ describe("diagram quantities and quiz reset behavior", () => {
 
   it("renders chicken-rabbit Step 1 mystery cage with 8 `?` heads, 22 exposed legs, and interactive counting", async () => {
     window.history.replaceState(null, "", "#/chicken-rabbit/example/1");
-    const view = render(<App />);
+    const view = renderAuthenticatedApp();
 
     // Exact 1-to-1 mystery heads (8) and exposed legs (22)
     const heads = view.container.querySelectorAll("[data-mystery-head]");
@@ -556,7 +568,7 @@ describe("diagram quantities and quiz reset behavior", () => {
 
   it("replays well-climb day-up and night-down actions with agent.act()", async () => {
     window.history.replaceState(null, "", "#/well-climb/example/2");
-    render(<App />);
+    renderAuthenticatedApp();
 
     // Step 2 contains the first day trail. The engine exposes separate
     // day/night actions and a continuous one-cycle action.
@@ -682,7 +694,7 @@ describe("diagram quantities and quiz reset behavior", () => {
     for (const check of interactiveChecks) {
       localStorage.clear();
       window.history.replaceState(null, "", check.hash);
-      const view = render(<App />);
+      const view = renderAuthenticatedApp();
       const controls = visibleControls();
       expect(
         controls.map((c) => c.label),
@@ -709,7 +721,7 @@ describe("diagram quantities and quiz reset behavior", () => {
     // 1. 至少几人都会 (var-4, 6 steps: Step 1 raw problem -> Step 2 introduce stickers -> Step 6 verify)
     localStorage.clear();
     window.history.replaceState(null, "", "#/venn-overlap/var-4/1");
-    const minView = render(<App />);
+    const minView = renderAuthenticatedApp();
     verifyUniqueLabels();
     expect(minView.container.querySelectorAll('[data-sticker-kid="empty"]').length).toBe(30);
     // Step 1 canvas & stage caption must stay purely in raw problem conditions (no sticker metaphor yet)
@@ -761,7 +773,7 @@ describe("diagram quantities and quiz reset behavior", () => {
     // 2. 至多几人都会 (var-5, 5 steps: Step 1 raw problem -> Step 2 introduce stickers -> Step 5 verify)
     localStorage.clear();
     window.history.replaceState(null, "", "#/venn-overlap/var-5/1");
-    const maxView = render(<App />);
+    const maxView = renderAuthenticatedApp();
     verifyUniqueLabels();
     expect(maxView.container.querySelectorAll('[data-sticker-kid="empty"]').length).toBe(30);
     expect(stageSvgText(maxView.container)).toContain("会游泳");
@@ -792,7 +804,7 @@ describe("diagram quantities and quiz reset behavior", () => {
     // 1. Bidirectional (example): Step 1 non-spoiler -> Step 2 wave buttons -> Step 3 ghost twin -> Step 4 remove twin -> Step 5 verify
     localStorage.clear();
     window.history.replaceState(null, "", "#/queue-overlap/example/1");
-    const biView = render(<App />);
+    const biView = renderAuthenticatedApp();
     verifyUniqueLabels();
     expect(biView.container.querySelectorAll("[data-queue-kid]").length).toBe(15);
     expect(biView.container.querySelector('svg[role="img"]')?.textContent ?? "").not.toContain("前段");
@@ -820,7 +832,7 @@ describe("diagram quantities and quiz reset behavior", () => {
     // 2. Between (var-1): curtain stays closed until Step 5, then opens to 8 real middle kids
     localStorage.clear();
     window.history.replaceState(null, "", "#/queue-overlap/var-1/1");
-    const btwView = render(<App />);
+    const btwView = renderAuthenticatedApp();
     expect(btwView.container.querySelector('[data-queue-curtain="closed"]')).toBeTruthy();
     for (let s = 2; s <= 5; s += 1) {
       await act(() => agent.act({ steps: [{ ref: "下一步", action: "press" }] }));
@@ -834,7 +846,7 @@ describe("diagram quantities and quiz reset behavior", () => {
     // 3. Expand-one (var-3): Step 3 shows missing corner gap, Step 4 fills corner
     localStorage.clear();
     window.history.replaceState(null, "", "#/queue-overlap/var-3/3");
-    const expView = render(<App />);
+    const expView = renderAuthenticatedApp();
     verifyUniqueLabels();
     expect(expView.container.querySelector('[data-expand-cell="gap"]')).toBeTruthy();
     await act(() => agent.act({ steps: [{ ref: "下一步", action: "press" }] }));
@@ -844,7 +856,7 @@ describe("diagram quantities and quiz reset behavior", () => {
     // 4. Hollow (var-4): Step 5 reveals ghost center verification
     localStorage.clear();
     window.history.replaceState(null, "", "#/queue-overlap/var-4/5");
-    const holView = render(<App />);
+    const holView = renderAuthenticatedApp();
     verifyUniqueLabels();
     expect(holView.container.querySelector('[data-hollow-verify="ghosts"]')).toBeTruthy();
     holView.unmount();
@@ -863,7 +875,7 @@ describe("diagram quantities and quiz reset behavior", () => {
     // 1. AreaModel: cross-road shift button & geometry-models bird-head aux line button
     localStorage.clear();
     window.history.replaceState(null, "", "#/area-cut-shift/cross-road-lawn/1");
-    const areaView = render(<App />);
+    const areaView = renderAuthenticatedApp();
     verifyUniqueLabels();
     const shiftRes = await act(() =>
       agent.act({ steps: [{ ref: "演示把四块草坪平移拼拢", action: "press" }] }),
@@ -875,7 +887,7 @@ describe("diagram quantities and quiz reset behavior", () => {
     // 2. AreaModel: bird-head auxiliary line toggle
     localStorage.clear();
     window.history.replaceState(null, "", "#/geometry-models/bird-head-model/1");
-    const bhView = render(<App />);
+    const bhView = renderAuthenticatedApp();
     verifyUniqueLabels();
     const bhRes = await act(() =>
       agent.act({ steps: [{ ref: "连一条辅助线 BE 搭桥", action: "press" }] }),
@@ -887,7 +899,7 @@ describe("diagram quantities and quiz reset behavior", () => {
     // 3. GridPath: blocked intersection & stairs recursion
     localStorage.clear();
     window.history.replaceState(null, "", "#/grid-path/blocked-intersection/2");
-    const gpView = render(<App />);
+    const gpView = renderAuthenticatedApp();
     verifyUniqueLabels();
     expect(gpView.container.querySelector('svg[role="img"]')?.textContent ?? "").toContain("障碍路口");
     gpView.unmount();
@@ -895,7 +907,7 @@ describe("diagram quantities and quiz reset behavior", () => {
     // 4. GeometryGrid tile-cut: GCD tiling grid toggle
     localStorage.clear();
     window.history.replaceState(null, "", "#/gcd-lcm/rect-max-square-tile/1");
-    const tileView = render(<App />);
+    const tileView = renderAuthenticatedApp();
     verifyUniqueLabels();
     const tileRes = await act(() =>
       agent.act({ steps: [{ ref: "演示按网格铺满对齐", action: "press" }] }),
@@ -907,7 +919,7 @@ describe("diagram quantities and quiz reset behavior", () => {
     // 5. CountDiagram grid-square: 4x3 square size switch
     localStorage.clear();
     window.history.replaceState(null, "", "#/count-figures/grid-squares/1");
-    const sqView = render(<App />);
+    const sqView = renderAuthenticatedApp();
     verifyUniqueLabels();
     const sqRes = await act(() =>
       agent.act({ steps: [{ ref: "点亮边长为 2 格的正方形", action: "press" }] }),
