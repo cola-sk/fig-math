@@ -1,3 +1,6 @@
-export default async function handler(): Promise<Response> {
-  return Response.json({ ok: true });
+export function GET(): Response {
+  return Response.json(
+    { ok: true },
+    { headers: { "cache-control": "no-store" } },
+  );
 }

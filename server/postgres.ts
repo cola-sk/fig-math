@@ -1,21 +1,32 @@
 import { Pool } from "pg";
 
-const connectionString =
-  process.env.DATABASE_URL ?? process.env.POSTGRES_URL ?? "";
-
-if (!connectionString) {
-  throw new Error("DATABASE_URL is not configured");
-}
-
 const globalForPg = globalThis as unknown as { figmathPgPool?: Pool };
 
-export const pool =
-  globalForPg.figmathPgPool ??
-  new Pool({
+export function getPool(): Pool {
+  if (globalForPg.figmathPgPool) {
+    return globalForPg.figmathPgPool;
+  }
+
+  const connectionString =
+    process.env.DATABASE_URL?.trim() || process.env.POSTGRES_URL?.trim() || "";
+
+  if (!connectionString) {
+    throw new Error("DATABASE_URL is not configured");
+  }
+
+  const pool = new Pool({
     connectionString,
-    max: 1,
-    idleTimeoutMillis: 30_000,
-    connectionTimeoutMillis: 10_000,
+    max: 3,
+    idleTimeoutMillis: 10_000,
+    connectionTimeoutMillis: 8_000,
+    query_timeout: 8_000,
+    allowExitOnIdle: true,
   });
 
-globalForPg.figmathPgPool = pool;
+  pool.on("error", (error) => {
+    console.error("Unexpected Postgres pool error", error);
+  });
+
+  globalForPg.figmathPgPool = pool;
+  return pool;
+}

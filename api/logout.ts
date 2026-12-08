@@ -1,18 +1,19 @@
 import { logout } from "../server/authService.js";
 
-export default async function handler(request: Request): Promise<Response> {
-  if (request.method !== "POST") {
-    return Response.json({ error: "仅支持 POST 请求" }, { status: 405 });
-  }
+const NO_STORE = { "cache-control": "no-store" } as const;
 
+export async function POST(request: Request): Promise<Response> {
   try {
     const setCookie = await logout(request);
     return Response.json(
       { ok: true },
-      { headers: { "set-cookie": setCookie } },
+      { headers: { "set-cookie": setCookie, ...NO_STORE } },
     );
   } catch (error) {
     console.error("logout failed", error);
-    return Response.json({ error: "退出登录失败" }, { status: 500 });
+    return Response.json(
+      { error: "退出登录失败" },
+      { status: 500, headers: NO_STORE },
+    );
   }
 }

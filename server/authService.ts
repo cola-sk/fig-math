@@ -1,6 +1,6 @@
 import { createHash, randomBytes } from "node:crypto";
 import bcrypt from "bcryptjs";
-import { pool } from "./postgres.js";
+import { getPool } from "./postgres.js";
 
 export interface AuthUser {
   id: number;
@@ -24,35 +24,58 @@ const MAX_LOGIN_ATTEMPTS = 10;
 const DUMMY_HASH =
   "$2b$12$YlY6O0hKWkm0Gep7CFtYm.oAaDNTGf3z2S4dA9WcFvA6/QQjT0ZV.";
 
-const schemaReady = { done: false };
+let schemaPromise: Promise<void> | null = null;
+let initialUserPromise: Promise<void> | null = null;
+
+export function resetAuthServiceCachesForTests(): void {
+  schemaPromise = null;
+  initialUserPromise = null;
+}
 
 function hashToken(token: string): string {
   return createHash("sha256").update(token).digest("hex");
 }
 
-function serializeSessionCookie(token: string): string {
+function shouldUseSecureCookie(request?: Request): boolean {
+  if (process.env.VERCEL === "1" || process.env.NODE_ENV === "production") {
+    return true;
+  }
+  const forwardedProto = request?.headers
+    .get("x-forwarded-proto")
+    ?.split(",")[0]
+    ?.trim()
+    .toLowerCase();
+  if (forwardedProto === "https") {
+    return true;
+  }
+  return Boolean(request?.url.startsWith("https://"));
+}
+
+function serializeSessionCookie(token: string, request?: Request): string {
   const expires = new Date(Date.now() + SESSION_MS);
-  return [
+  const parts = [
     `${SESSION_COOKIE}=${token}`,
     "Path=/",
     "HttpOnly",
     "SameSite=Lax",
-    "Secure",
+    ...(shouldUseSecureCookie(request) ? ["Secure"] : []),
     `Expires=${expires.toUTCString()}`,
     `Max-Age=${Math.floor(SESSION_MS / 1000)}`,
-  ].join("; ");
+  ];
+  return parts.join("; ");
 }
 
-export function clearSessionCookie(): string {
-  return [
+export function clearSessionCookie(request?: Request): string {
+  const parts = [
     `${SESSION_COOKIE}=`,
     "Path=/",
     "HttpOnly",
     "SameSite=Lax",
-    "Secure",
+    ...(shouldUseSecureCookie(request) ? ["Secure"] : []),
     "Expires=Thu, 01 Jan 1970 00:00:00 GMT",
     "Max-Age=0",
-  ].join("; ");
+  ];
+  return parts.join("; ");
 }
 
 function readCookie(request: Request, name: string): string | null {
@@ -66,38 +89,48 @@ function readCookie(request: Request, name: string): string | null {
   return null;
 }
 
+export function hasSessionCookie(request: Request): boolean {
+  return Boolean(readCookie(request, SESSION_COOKIE));
+}
+
 function clientIp(request: Request): string {
   const forwarded = request.headers.get("x-forwarded-for");
   return forwarded?.split(",")[0]?.trim() || "unknown";
 }
 
 async function ensureSchema(): Promise<void> {
-  if (schemaReady.done) return;
+  if (!schemaPromise) {
+    schemaPromise = getPool()
+      .query(`
+        CREATE TABLE IF NOT EXISTS users (
+          id BIGSERIAL PRIMARY KEY,
+          username TEXT NOT NULL UNIQUE,
+          password_hash TEXT NOT NULL,
+          created_at TIMESTAMPTZ NOT NULL DEFAULT now()
+        );
 
-  await pool.query(`
-    CREATE TABLE IF NOT EXISTS users (
-      id BIGSERIAL PRIMARY KEY,
-      username TEXT NOT NULL UNIQUE,
-      password_hash TEXT NOT NULL,
-      created_at TIMESTAMPTZ NOT NULL DEFAULT now()
-    );
+        CREATE TABLE IF NOT EXISTS active_sessions (
+          user_id BIGINT PRIMARY KEY REFERENCES users(id) ON DELETE CASCADE,
+          token_hash TEXT NOT NULL UNIQUE,
+          issued_at TIMESTAMPTZ NOT NULL,
+          expires_at TIMESTAMPTZ NOT NULL,
+          last_seen_at TIMESTAMPTZ NOT NULL
+        );
 
-    CREATE TABLE IF NOT EXISTS active_sessions (
-      user_id BIGINT PRIMARY KEY REFERENCES users(id) ON DELETE CASCADE,
-      token_hash TEXT NOT NULL UNIQUE,
-      issued_at TIMESTAMPTZ NOT NULL,
-      expires_at TIMESTAMPTZ NOT NULL,
-      last_seen_at TIMESTAMPTZ NOT NULL
-    );
+        CREATE TABLE IF NOT EXISTS login_attempts (
+          attempt_key TEXT PRIMARY KEY,
+          attempt_count INTEGER NOT NULL,
+          window_started_at TIMESTAMPTZ NOT NULL
+        );
+      `)
+      .then(() => undefined)
+      .catch((error: unknown) => {
+        schemaPromise = null;
+        throw error;
+      });
+  }
 
-    CREATE TABLE IF NOT EXISTS login_attempts (
-      attempt_key TEXT PRIMARY KEY,
-      attempt_count INTEGER NOT NULL,
-      window_started_at TIMESTAMPTZ NOT NULL
-    );
-  `);
-
-  schemaReady.done = true;
+  return schemaPromise;
 }
 
 async function ensureInitialUser(): Promise<void> {
@@ -106,18 +139,37 @@ async function ensureInitialUser(): Promise<void> {
 
   if (!username || !password) return;
 
-  const passwordHash = await bcrypt.hash(password, 12);
-  await pool.query(
-    `
-    INSERT INTO users (username, password_hash)
-    VALUES ($1, $2)
-    ON CONFLICT (username) DO NOTHING
-  `,
-    [username, passwordHash],
-  );
+  if (!initialUserPromise) {
+    initialUserPromise = (async () => {
+      const pool = getPool();
+      const existing = await pool.query(
+        "SELECT 1 FROM users WHERE username = $1 LIMIT 1",
+        [username],
+      );
+      if ((existing.rowCount ?? existing.rows.length) > 0) return;
+
+      const passwordHash = await bcrypt.hash(password, 12);
+      await pool.query(
+        `
+        INSERT INTO users (username, password_hash)
+        VALUES ($1, $2)
+        ON CONFLICT (username) DO NOTHING
+      `,
+        [username, passwordHash],
+      );
+    })().catch((error: unknown) => {
+      initialUserPromise = null;
+      throw error;
+    });
+  }
+
+  return initialUserPromise;
 }
 
-function isRateLimited(windowStartedAt: Date | null, attemptCount: number): boolean {
+function isRateLimited(
+  windowStartedAt: Date | null,
+  attemptCount: number,
+): boolean {
   if (!windowStartedAt) return false;
   return (
     attemptCount >= MAX_LOGIN_ATTEMPTS &&
@@ -126,7 +178,7 @@ function isRateLimited(windowStartedAt: Date | null, attemptCount: number): bool
 }
 
 async function recordFailedAttempt(attemptKey: string): Promise<void> {
-  await pool.query(
+  await getPool().query(
     `
     INSERT INTO login_attempts (attempt_key, attempt_count, window_started_at)
     VALUES ($1, 1, now())
@@ -149,9 +201,6 @@ export async function login(
   username: string,
   password: string,
 ): Promise<LoginResult | { status: number; error: string }> {
-  await ensureSchema();
-  await ensureInitialUser();
-
   if (
     !username ||
     !password ||
@@ -161,16 +210,26 @@ export async function login(
     return { status: 400, error: "请输入用户名和密码" };
   }
 
-  const attemptKey = `${clientIp(request)}:${username}`;
-  const attempt = await pool.query<{
-    attempt_count: number;
-    window_started_at: Date | null;
-  }>(
-    "SELECT attempt_count, window_started_at FROM login_attempts WHERE attempt_key = $1",
-    [attemptKey],
-  );
-  const attemptRow = attempt.rows[0];
+  await ensureSchema();
+  await ensureInitialUser();
 
+  const pool = getPool();
+  const attemptKey = `${clientIp(request)}:${username}`;
+  const [attempt, user] = await Promise.all([
+    pool.query<{
+      attempt_count: number;
+      window_started_at: Date | null;
+    }>(
+      "SELECT attempt_count, window_started_at FROM login_attempts WHERE attempt_key = $1",
+      [attemptKey],
+    ),
+    pool.query<{ id: string; username: string; password_hash: string }>(
+      "SELECT id, username, password_hash FROM users WHERE username = $1",
+      [username],
+    ),
+  ]);
+
+  const attemptRow = attempt.rows[0];
   if (
     attemptRow &&
     isRateLimited(attemptRow.window_started_at, attemptRow.attempt_count)
@@ -178,10 +237,6 @@ export async function login(
     return { status: 429, error: "尝试次数过多，请 15 分钟后再试" };
   }
 
-  const user = await pool.query<{ id: string; username: string; password_hash: string }>(
-    "SELECT id, username, password_hash FROM users WHERE username = $1",
-    [username],
-  );
   const userRow = user.rows[0];
   const passwordMatches = userRow
     ? await bcrypt.compare(password, userRow.password_hash)
@@ -196,7 +251,7 @@ export async function login(
   const now = new Date();
   const expires = new Date(now.getTime() + SESSION_MS);
 
-  await pool.query(
+  const sessionWrite = pool.query(
     `
     INSERT INTO active_sessions (user_id, token_hash, issued_at, expires_at, last_seen_at)
     VALUES ($1, $2, $3, $4, $3)
@@ -209,56 +264,57 @@ export async function login(
     [userRow.id, hashToken(token), now, expires],
   );
 
-  await pool.query("DELETE FROM login_attempts WHERE attempt_key = $1", [
-    attemptKey,
-  ]);
+  if (attemptRow) {
+    await Promise.all([
+      sessionWrite,
+      pool.query("DELETE FROM login_attempts WHERE attempt_key = $1", [
+        attemptKey,
+      ]),
+    ]);
+  } else {
+    await sessionWrite;
+  }
 
   return {
     user: {
       id: Number(userRow.id),
       username: userRow.username,
     },
-    setCookie: serializeSessionCookie(token),
+    setCookie: serializeSessionCookie(token, request),
   };
 }
 
 export async function getRequestSession(
   request: Request,
 ): Promise<RequestSession | null> {
-  await ensureSchema();
-
   const token = readCookie(request, SESSION_COOKIE);
   if (!token) return null;
 
+  await ensureSchema();
+
   const tokenHash = hashToken(token);
-  const result = await pool.query<{
+  const result = await getPool().query<{
     user_id: string;
     username: string;
-    expires_at: Date;
   }>(
     `
-    SELECT active_sessions.user_id, users.username, active_sessions.expires_at
-    FROM active_sessions
-    JOIN users ON users.id = active_sessions.user_id
-    WHERE active_sessions.token_hash = $1
+    WITH deleted AS (
+      DELETE FROM active_sessions
+      WHERE token_hash = $1 AND expires_at <= now()
+    )
+    UPDATE active_sessions
+    SET last_seen_at = now()
+    FROM users
+    WHERE active_sessions.user_id = users.id
+      AND active_sessions.token_hash = $1
+      AND active_sessions.expires_at > now()
+    RETURNING active_sessions.user_id, users.username
   `,
     [tokenHash],
   );
+
   const session = result.rows[0];
   if (!session) return null;
-
-  if (session.expires_at.getTime() <= Date.now()) {
-    await pool.query(
-      "DELETE FROM active_sessions WHERE token_hash = $1",
-      [tokenHash],
-    );
-    return null;
-  }
-
-  await pool.query(
-    "UPDATE active_sessions SET last_seen_at = now() WHERE token_hash = $1",
-    [tokenHash],
-  );
 
   return {
     tokenHash,
@@ -270,14 +326,15 @@ export async function getRequestSession(
 }
 
 export async function logout(request: Request): Promise<string> {
-  await ensureSchema();
-
   const token = readCookie(request, SESSION_COOKIE);
-  if (token) {
-    await pool.query("DELETE FROM active_sessions WHERE token_hash = $1", [
-      hashToken(token),
-    ]);
+  if (!token) {
+    return clearSessionCookie(request);
   }
 
-  return clearSessionCookie();
+  await ensureSchema();
+  await getPool().query("DELETE FROM active_sessions WHERE token_hash = $1", [
+    hashToken(token),
+  ]);
+
+  return clearSessionCookie(request);
 }
