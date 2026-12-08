@@ -1,8 +1,18 @@
 import { useState, type FormEvent } from "react";
 import { Button } from "@ui-sdk/react/button";
+import {
+  Dialog,
+  DialogBackdrop,
+  DialogClose,
+  DialogContent,
+  DialogDescription,
+  DialogTitle,
+  DialogTrigger,
+} from "@ui-sdk/react/dialog";
 import { Field, FieldError, FieldLabel } from "@ui-sdk/react/field";
 import { Input } from "@ui-sdk/react/input";
-import { GraduationCap, LogIn } from "lucide-react";
+import { GraduationCap, LogIn, UserPlus, X } from "lucide-react";
+import trialQrImage from "../assets/trial-register-qr.jpg";
 import { useAuth } from "../auth/AuthContext";
 
 export function LoginPage() {
@@ -95,6 +105,50 @@ export function LoginPage() {
             <span>{pending ? "正在登录…" : "登录"}</span>
           </Button>
         </form>
+
+        <div className="mt-5 flex items-center justify-between border-t border-[var(--border-subtle)] pt-4 text-xs">
+          <span className="font-medium text-[var(--ink-muted)]">
+            还没有账号？
+          </span>
+          <Dialog>
+            <DialogTrigger className="inline-flex cursor-pointer items-center gap-1.5 rounded-lg px-2.5 py-1.5 font-bold text-[var(--accent-coral)] transition hover:bg-[var(--bg-stage)]">
+              <UserPlus className="h-3.5 w-3.5" aria-hidden="true" />
+              <span>进入注册</span>
+            </DialogTrigger>
+            <DialogBackdrop />
+            <DialogContent className="!max-w-md">
+              <div className="flex items-center justify-between border-b border-[var(--border-subtle)] px-5 py-3.5">
+                <DialogTitle className="text-base font-extrabold text-[var(--ink-primary)]">
+                  1元试用3天
+                </DialogTitle>
+                <DialogClose
+                  aria-label="关闭注册提示"
+                  className="inline-flex h-7 w-7 cursor-pointer items-center justify-center rounded-lg text-[var(--ink-muted)] transition hover:bg-[var(--bg-surface-muted)] hover:text-[var(--ink-primary)]"
+                >
+                  <X className="h-4 w-4" aria-hidden="true" />
+                </DialogClose>
+              </div>
+              <div className="space-y-3 p-5 text-center">
+                <DialogDescription className="text-xs font-medium leading-relaxed text-[var(--ink-muted)]">
+                  使用
+                  <strong className="font-bold text-[var(--ink-primary)]">
+                    闲鱼 App 扫一扫或微信内
+                  </strong>
+                  长按识别下方二维码
+                  <br />
+                  即可获取 1 元 3 天试用账号
+                </DialogDescription>
+                <div className="overflow-hidden rounded-xl border border-[var(--border-subtle)] bg-white p-1.5">
+                  <img
+                    src={trialQrImage}
+                    alt="1元试用3天二维码"
+                    className="h-auto w-full rounded-lg object-contain"
+                  />
+                </div>
+              </div>
+            </DialogContent>
+          </Dialog>
+        </div>
       </div>
     </main>
   );

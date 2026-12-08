@@ -71,7 +71,7 @@ describe("login and single-session UI flow", () => {
       .snapshot()
       .filter((entry) => !entry.offPage && entry.component !== "more");
     const labels = controls.map((entry) => entry.label);
-    expect(labels).toEqual(["用户名", "密码", "登录"]);
+    expect(labels).toEqual(["用户名", "密码", "登录", "进入注册"]);
 
     const setUsername = await act(() =>
       agent.act({ steps: [{ ref: "用户名", action: "setValue", args: ["teacher"] }] }),
@@ -338,5 +338,31 @@ describe("login and single-session UI flow", () => {
 
     expect(screen.getByRole("heading", { name: "登录图数实验室" })).toBeTruthy();
     expect(screen.getByText(expiredNotice)).toBeTruthy();
+  });
+
+  it("opens the 1元试用3天 registration dialog from the login page", async () => {
+    render(<App />);
+
+    await waitFor(() =>
+      expect(screen.getByRole("heading", { name: "登录图数实验室" })).toBeTruthy(),
+    );
+
+    const openDialog = await act(() =>
+      agent.act({ steps: [{ ref: "进入注册", action: "press" }] }),
+    );
+    expect(openDialog.ok, openDialog.error?.message).toBe(true);
+
+    const dialog = await screen.findByRole("dialog", { name: "1元试用3天" });
+    expect(dialog).toBeTruthy();
+    expect(screen.getByAltText("1元试用3天二维码")).toBeTruthy();
+
+    const closeDialog = await act(() =>
+      agent.act({ steps: [{ ref: "1元试用3天", action: "close" }] }),
+    );
+    expect(closeDialog.ok, closeDialog.error?.message).toBe(true);
+
+    await waitFor(() =>
+      expect(screen.queryByRole("dialog", { name: "1元试用3天" })).toBeNull(),
+    );
   });
 });
