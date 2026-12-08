@@ -366,6 +366,7 @@ export function FigMathApp() {
         onEnterTeachingMode={() => setTeachingMode(true)}
         onSelectLesson={handleSelectLesson}
         username={user?.username}
+        userExpiresAt={user?.expiresAt ?? null}
         onLogout={logout}
       />
 

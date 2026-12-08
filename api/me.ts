@@ -11,15 +11,22 @@ export async function GET(request: Request): Promise<Response> {
   }
 
   try {
-    const session = await getRequestSession(request);
-    if (!session) {
+    const result = await getRequestSession(request);
+    if (result.status === "expired") {
+      return Response.json(
+        { error: result.error },
+        { status: 401, headers: { "set-cookie": result.clearCookie, ...NO_STORE } },
+      );
+    }
+
+    if (result.status === "invalid") {
       return Response.json(
         { error: "登录已失效，可能账号已在其他设备登录" },
         { status: 401, headers: NO_STORE },
       );
     }
 
-    return Response.json({ user: session.user }, { headers: NO_STORE });
+    return Response.json({ user: result.session.user }, { headers: NO_STORE });
   } catch (error) {
     console.error("me failed", error);
     return Response.json(

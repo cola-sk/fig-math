@@ -5,6 +5,7 @@ import { getPool } from "./postgres.js";
 export interface AuthUser {
   id: number;
   username: string;
+  expiresAt: string | null;
 }
 
 export interface LoginResult {
@@ -17,8 +18,15 @@ export interface RequestSession {
   tokenHash: string;
 }
 
+export type SessionLookupResult =
+  | { status: "ok"; session: RequestSession }
+  | { status: "expired"; error: string; clearCookie: string }
+  | { status: "invalid" };
+
 export const SESSION_COOKIE = "figmath_session";
 export const SESSION_MS = 7 * 24 * 60 * 60 * 1000;
+export const ACCOUNT_EXPIRED_ERROR =
+  "账号试用期已过期，请联系管理员续期或升级为永久账号";
 const ATTEMPT_WINDOW_MS = 15 * 60 * 1000;
 const MAX_LOGIN_ATTEMPTS = 10;
 const DUMMY_HASH =
@@ -51,8 +59,13 @@ function shouldUseSecureCookie(request?: Request): boolean {
   return Boolean(request?.url.startsWith("https://"));
 }
 
-function serializeSessionCookie(token: string, request?: Request): string {
-  const expires = new Date(Date.now() + SESSION_MS);
+function serializeSessionCookie(
+  token: string,
+  request?: Request,
+  maxAgeMs = SESSION_MS,
+): string {
+  const effectiveMs = Math.max(1000, maxAgeMs);
+  const expires = new Date(Date.now() + effectiveMs);
   const parts = [
     `${SESSION_COOKIE}=${token}`,
     "Path=/",
@@ -60,7 +73,7 @@ function serializeSessionCookie(token: string, request?: Request): string {
     "SameSite=Lax",
     ...(shouldUseSecureCookie(request) ? ["Secure"] : []),
     `Expires=${expires.toUTCString()}`,
-    `Max-Age=${Math.floor(SESSION_MS / 1000)}`,
+    `Max-Age=${Math.floor(effectiveMs / 1000)}`,
   ];
   return parts.join("; ");
 }
@@ -106,8 +119,11 @@ async function ensureSchema(): Promise<void> {
           id BIGSERIAL PRIMARY KEY,
           username TEXT NOT NULL UNIQUE,
           password_hash TEXT NOT NULL,
+          expires_at TIMESTAMPTZ NULL,
           created_at TIMESTAMPTZ NOT NULL DEFAULT now()
         );
+
+        ALTER TABLE users ADD COLUMN IF NOT EXISTS expires_at TIMESTAMPTZ NULL;
 
         CREATE TABLE IF NOT EXISTS active_sessions (
           user_id BIGINT PRIMARY KEY REFERENCES users(id) ON DELETE CASCADE,
@@ -223,8 +239,13 @@ export async function login(
       "SELECT attempt_count, window_started_at FROM login_attempts WHERE attempt_key = $1",
       [attemptKey],
     ),
-    pool.query<{ id: string; username: string; password_hash: string }>(
-      "SELECT id, username, password_hash FROM users WHERE username = $1",
+    pool.query<{
+      id: string;
+      username: string;
+      password_hash: string;
+      expires_at: Date | string | null;
+    }>(
+      "SELECT id, username, password_hash, expires_at FROM users WHERE username = $1",
       [username],
     ),
   ]);
@@ -247,9 +268,20 @@ export async function login(
     return { status: 401, error: "用户名或密码不正确" };
   }
 
-  const token = randomBytes(32).toString("base64url");
+  const userExpiresAt = userRow.expires_at ? new Date(userRow.expires_at) : null;
   const now = new Date();
-  const expires = new Date(now.getTime() + SESSION_MS);
+  if (userExpiresAt && userExpiresAt.getTime() <= now.getTime()) {
+    await pool.query("DELETE FROM active_sessions WHERE user_id = $1", [
+      userRow.id,
+    ]);
+    return { status: 403, error: ACCOUNT_EXPIRED_ERROR };
+  }
+
+  const token = randomBytes(32).toString("base64url");
+  const sessionExpiresMs = userExpiresAt
+    ? Math.min(now.getTime() + SESSION_MS, userExpiresAt.getTime())
+    : now.getTime() + SESSION_MS;
+  const expires = new Date(sessionExpiresMs);
 
   const sessionWrite = pool.query(
     `
@@ -279,16 +311,21 @@ export async function login(
     user: {
       id: Number(userRow.id),
       username: userRow.username,
+      expiresAt: userExpiresAt ? userExpiresAt.toISOString() : null,
     },
-    setCookie: serializeSessionCookie(token, request),
+    setCookie: serializeSessionCookie(
+      token,
+      request,
+      sessionExpiresMs - now.getTime(),
+    ),
   };
 }
 
 export async function getRequestSession(
   request: Request,
-): Promise<RequestSession | null> {
+): Promise<SessionLookupResult> {
   const token = readCookie(request, SESSION_COOKIE);
-  if (!token) return null;
+  if (!token) return { status: "invalid" };
 
   await ensureSchema();
 
@@ -296,31 +333,78 @@ export async function getRequestSession(
   const result = await getPool().query<{
     user_id: string;
     username: string;
+    user_expires_at: Date | string | null;
+    account_expired: boolean;
+    session_valid: boolean;
   }>(
     `
-    WITH deleted AS (
+    WITH matched AS (
+      SELECT
+        active_sessions.user_id,
+        users.username,
+        users.expires_at AS user_expires_at,
+        active_sessions.expires_at AS session_expires_at
+      FROM active_sessions
+      JOIN users ON users.id = active_sessions.user_id
+      WHERE active_sessions.token_hash = $1
+    ),
+    deleted AS (
       DELETE FROM active_sessions
-      WHERE token_hash = $1 AND expires_at <= now()
+      WHERE token_hash = $1
+        AND EXISTS (
+          SELECT 1 FROM matched
+          WHERE matched.session_expires_at <= now()
+             OR (matched.user_expires_at IS NOT NULL AND matched.user_expires_at <= now())
+        )
+    ),
+    updated AS (
+      UPDATE active_sessions
+      SET last_seen_at = now()
+      WHERE token_hash = $1
+        AND EXISTS (
+          SELECT 1 FROM matched
+          WHERE matched.session_expires_at > now()
+            AND (matched.user_expires_at IS NULL OR matched.user_expires_at > now())
+        )
+      RETURNING user_id
     )
-    UPDATE active_sessions
-    SET last_seen_at = now()
-    FROM users
-    WHERE active_sessions.user_id = users.id
-      AND active_sessions.token_hash = $1
-      AND active_sessions.expires_at > now()
-    RETURNING active_sessions.user_id, users.username
+    SELECT
+      matched.user_id,
+      matched.username,
+      matched.user_expires_at,
+      (matched.user_expires_at IS NOT NULL AND matched.user_expires_at <= now()) AS account_expired,
+      EXISTS (SELECT 1 FROM updated) AS session_valid
+    FROM matched
   `,
     [tokenHash],
   );
 
-  const session = result.rows[0];
-  if (!session) return null;
+  const row = result.rows[0];
+  if (!row) return { status: "invalid" };
+
+  if (row.account_expired) {
+    return {
+      status: "expired",
+      error: ACCOUNT_EXPIRED_ERROR,
+      clearCookie: clearSessionCookie(request),
+    };
+  }
+
+  if (!row.session_valid) {
+    return { status: "invalid" };
+  }
 
   return {
-    tokenHash,
-    user: {
-      id: Number(session.user_id),
-      username: session.username,
+    status: "ok",
+    session: {
+      tokenHash,
+      user: {
+        id: Number(row.user_id),
+        username: row.username,
+        expiresAt: row.user_expires_at
+          ? new Date(row.user_expires_at).toISOString()
+          : null,
+      },
     },
   };
 }

@@ -285,4 +285,56 @@ describe("login and single-session UI flow", () => {
       screen.getByText("登录已失效，可能账号已在其他设备登录"),
     ).toBeTruthy();
   });
+
+  it("shows remaining trial days in top bar and kicks out when trial expires on heartbeat", async () => {
+    vi.useFakeTimers({ shouldAdvanceTime: true });
+    let meCallCount = 0;
+    const threeDaysFromNow = new Date(
+      Date.now() + 3 * 24 * 60 * 60 * 1000,
+    ).toISOString();
+    const expiredNotice =
+      "账号试用期已过期，请联系管理员续期或升级为永久账号";
+
+    fetchMock.mockImplementation(async (input: RequestInfo | URL, init?: RequestInit) => {
+      const path = new URL(input.toString(), "http://localhost").pathname;
+      if (path === "/api/me") {
+        meCallCount += 1;
+        if (meCallCount === 1) {
+          return jsonResponse({ error: "请先登录" }, 401);
+        }
+        return jsonResponse({ error: expiredNotice }, 401);
+      }
+      if (path === "/api/login" && init?.method === "POST") {
+        return jsonResponse({
+          user: { id: 2, username: "trial_kid", expiresAt: threeDaysFromNow },
+        });
+      }
+      throw new Error(`Unexpected request: ${init?.method ?? "GET"} ${path}`);
+    });
+
+    render(<App />);
+    await waitFor(() =>
+      expect(screen.getByRole("heading", { name: "登录图数实验室" })).toBeTruthy(),
+    );
+
+    await act(() =>
+      agent.act({
+        steps: [
+          { ref: "用户名", action: "setValue", args: ["trial_kid"] },
+          { ref: "密码", action: "setValue", args: ["secret123"] },
+          { ref: "登录", action: "press" },
+        ],
+      }),
+    );
+
+    await waitFor(() => expect(screen.getByText("trial_kid")).toBeTruthy());
+    expect(screen.getByText("试用剩 3 天")).toBeTruthy();
+
+    await act(async () => {
+      await vi.advanceTimersByTimeAsync(SESSION_CHECK_INTERVAL_MS);
+    });
+
+    expect(screen.getByRole("heading", { name: "登录图数实验室" })).toBeTruthy();
+    expect(screen.getByText(expiredNotice)).toBeTruthy();
+  });
 });

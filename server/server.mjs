@@ -18,6 +18,7 @@ db.exec(`
     id INTEGER PRIMARY KEY AUTOINCREMENT,
     username TEXT NOT NULL UNIQUE,
     password_hash TEXT NOT NULL,
+    expires_at INTEGER,
     created_at INTEGER NOT NULL
   );
 
@@ -30,6 +31,11 @@ db.exec(`
     FOREIGN KEY (user_id) REFERENCES users(id) ON DELETE CASCADE
   );
 `);
+
+const userColumns = db.prepare("PRAGMA table_info(users)").all();
+if (!userColumns.some((col) => col.name === "expires_at")) {
+  db.exec("ALTER TABLE users ADD COLUMN expires_at INTEGER;");
+}
 
 const seedUsername = process.env.FIGMATH_ADMIN_USERNAME?.trim() || "admin";
 const seedPassword = process.env.FIGMATH_ADMIN_PASSWORD;
@@ -64,6 +70,8 @@ if (seedPassword) {
 
 const SESSION_COOKIE = "figmath_session";
 const SESSION_MS = 7 * 24 * 60 * 60 * 1000;
+const ACCOUNT_EXPIRED_ERROR =
+  "账号试用期已过期，请联系管理员续期或升级为永久账号";
 const PORT = Number(process.env.PORT ?? 9174);
 const loginAttempts = new Map();
 
@@ -110,26 +118,43 @@ function requireSession(req, res, next) {
   const now = Date.now();
   const session = db
     .prepare(`
-      SELECT active_sessions.user_id, active_sessions.expires_at, users.username
+      SELECT active_sessions.user_id, active_sessions.expires_at, users.username, users.expires_at AS user_expires_at
       FROM active_sessions
       JOIN users ON users.id = active_sessions.user_id
       WHERE active_sessions.token_hash = ?
     `)
     .get(hashToken(token));
 
-  if (!session || session.expires_at <= now) {
-    if (session?.expires_at <= now) {
-      db.prepare("DELETE FROM active_sessions WHERE user_id = ?").run(
-        session.user_id,
-      );
-    }
+  if (!session) {
+    return jsonError(res, 401, "登录已失效，可能账号已在其他设备登录");
+  }
+
+  if (session.user_expires_at !== null && session.user_expires_at <= now) {
+    db.prepare("DELETE FROM active_sessions WHERE user_id = ?").run(
+      session.user_id,
+    );
+    res.clearCookie(SESSION_COOKIE, { path: "/" });
+    return jsonError(res, 401, ACCOUNT_EXPIRED_ERROR);
+  }
+
+  if (session.expires_at <= now) {
+    db.prepare("DELETE FROM active_sessions WHERE user_id = ?").run(
+      session.user_id,
+    );
     return jsonError(res, 401, "登录已失效，可能账号已在其他设备登录");
   }
 
   db.prepare(
     "UPDATE active_sessions SET last_seen_at = ? WHERE user_id = ?",
   ).run(now, session.user_id);
-  req.auth = { userId: session.user_id, username: session.username };
+  req.auth = {
+    userId: session.user_id,
+    username: session.username,
+    expiresAt:
+      session.user_expires_at !== null
+        ? new Date(session.user_expires_at).toISOString()
+        : null,
+  };
   next();
 }
 
@@ -143,6 +168,7 @@ app.get("/api/me", requireSession, (req, res) =>
     user: {
       id: req.auth.userId,
       username: req.auth.username,
+      expiresAt: req.auth.expiresAt,
     },
   }),
 );
@@ -161,7 +187,7 @@ app.post("/api/login", (req, res) => {
   }
 
   const user = db
-    .prepare("SELECT id, password_hash FROM users WHERE username = ?")
+    .prepare("SELECT id, password_hash, expires_at FROM users WHERE username = ?")
     .get(username);
 
   const passwordMatches = user
@@ -171,8 +197,17 @@ app.post("/api/login", (req, res) => {
     return jsonError(res, 401, "用户名或密码不正确");
   }
 
-  const token = randomBytes(32).toString("base64url");
   const now = Date.now();
+  if (user.expires_at !== null && user.expires_at <= now) {
+    db.prepare("DELETE FROM active_sessions WHERE user_id = ?").run(user.id);
+    return jsonError(res, 403, ACCOUNT_EXPIRED_ERROR);
+  }
+
+  const token = randomBytes(32).toString("base64url");
+  const sessionExpiresAt =
+    user.expires_at !== null
+      ? Math.min(now + SESSION_MS, user.expires_at)
+      : now + SESSION_MS;
   db.prepare(`
     INSERT INTO active_sessions (user_id, token_hash, issued_at, expires_at, last_seen_at)
     VALUES (?, ?, ?, ?, ?)
@@ -181,17 +216,26 @@ app.post("/api/login", (req, res) => {
       issued_at = excluded.issued_at,
       expires_at = excluded.expires_at,
       last_seen_at = excluded.last_seen_at
-  `).run(user.id, hashToken(token), now, now + SESSION_MS, now);
+  `).run(user.id, hashToken(token), now, sessionExpiresAt, now);
 
   loginAttempts.delete(attemptKey);
   res.cookie(SESSION_COOKIE, token, {
     httpOnly: true,
     sameSite: "lax",
     secure: process.env.FIGMATH_SECURE_COOKIES === "true",
-    maxAge: SESSION_MS,
+    maxAge: Math.max(1000, sessionExpiresAt - now),
     path: "/",
   });
-  return res.json({ user: { id: user.id, username } });
+  return res.json({
+    user: {
+      id: user.id,
+      username,
+      expiresAt:
+        user.expires_at !== null
+          ? new Date(user.expires_at).toISOString()
+          : null,
+    },
+  });
 });
 
 app.post("/api/logout", requireSession, (req, res) => {

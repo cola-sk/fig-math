@@ -99,7 +99,21 @@ interface TopBarProps {
   onEnterTeachingMode: () => void;
   onSelectLesson: (lessonId: string, variantId?: string) => void;
   username?: string;
+  userExpiresAt?: string | null;
   onLogout?: () => void | Promise<void>;
+}
+
+function formatTrialRemaining(expiresAt?: string | null): string | null {
+  if (!expiresAt) return null;
+  const remainingMs = new Date(expiresAt).getTime() - Date.now();
+  if (Number.isNaN(remainingMs)) return null;
+  if (remainingMs <= 0) return "试用已到期";
+  const dayMs = 24 * 60 * 60 * 1000;
+  if (remainingMs < dayMs) {
+    const hours = Math.max(1, Math.ceil(remainingMs / (60 * 60 * 1000)));
+    return `试用剩 ${hours} 小时`;
+  }
+  return `试用剩 ${Math.ceil(remainingMs / dayMs)} 天`;
 }
 
 export function TopBar({
@@ -117,8 +131,10 @@ export function TopBar({
   onEnterTeachingMode,
   onSelectLesson,
   username,
+  userExpiresAt,
   onLogout,
 }: TopBarProps) {
+  const trialLabel = formatTrialRemaining(userExpiresAt);
   const [drawerOpen, setDrawerOpen] = useState(false);
   const [searchOpen, setSearchOpen] = useState(false);
   const [, setSchemeTick] = useState(0);
@@ -668,6 +684,11 @@ export function TopBar({
               <span className="hidden max-w-[120px] truncate px-3 text-xs font-bold text-[var(--ink-secondary)] sm:inline">
                 {username}
               </span>
+              {trialLabel && (
+                <span className="mr-2 hidden rounded-md bg-[var(--accent-amber-soft)] px-1.5 py-0.5 text-[10px] font-bold text-[var(--accent-amber)] md:inline-block">
+                  {trialLabel}
+                </span>
+              )}
               <Button
                 aria-label="退出登录"
                 onClick={() => void onLogout()}

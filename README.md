@@ -20,6 +20,7 @@
 - `active_sessions.user_id` 是主键，同一账号新登录会覆盖旧 token；旧页面刷新或下次请求会收到 401 并回到登录页。
 - 会话 cookie 为 `HttpOnly`、`SameSite=Lax`，有效期 7 天；部署到 HTTPS 后在 `server/.env` 中设置 `FIGMATH_SECURE_COOKIES=true`。
 - 首次启动时从 `FIGMATH_ADMIN_USERNAME` / `FIGMATH_ADMIN_PASSWORD` 创建初始账号。`data/` 与 `server/.env` 已忽略提交。
+- 账号支持试用期（默认 3 天）或永久有效；到期后登录返回 403，已在线设备在下次会话校验（或 60 秒前台心跳）时自动退回登录页。
 
 ## 快速开始
 
@@ -35,7 +36,9 @@ pnpm dev:auth
 
 ```bash
 pnpm server     # 只启动登录后端（SQLite + 单活跃会话）
-pnpm user:add -- <用户名>  # 新增用户；未传密码时自动生成 8 位初始密码
+pnpm user:add -- <用户名>                # 新增用户，默认 3 天试用期
+pnpm user:add -- <用户名> --days 7       # 指定 7 天试用期
+pnpm user:add -- <用户名> --permanent    # 创建永久有效账号
 pnpm build       # TypeScript 检查并构建到 dist/
 pnpm start       # 构建并由后端同时提供静态页面与 API
 pnpm test        # 运行 Vitest + jsdom 测试
