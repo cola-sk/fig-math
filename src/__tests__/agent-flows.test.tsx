@@ -177,7 +177,11 @@ describe("FigMath agent-ready flows (jsdom)", () => {
       "移多补少",
     );
 
-    // Step 1 stays observational; the trial-move interaction starts from Step 2.
+    // Step 1 stays observational: no special-colored surplus tokens or trial-move button.
+    const stage = screen.getByRole("region", { name: /实物移多补少动态舞台/ });
+    expect(
+      stage.querySelectorAll('circle[fill="var(--accent-coral)"]'),
+    ).toHaveLength(0);
     expect(visibleControls().map((c) => c.label)).not.toContain(
       "试着从第一行移 1 个到第二行",
     );
@@ -185,6 +189,11 @@ describe("FigMath agent-ready flows (jsdom)", () => {
       agent.act({ steps: [{ ref: "下一步", action: "press" }] }),
     );
     expect(next.ok, next.error?.message).toBe(true);
+
+    // The surplus highlight is introduced only when Step 2 begins the comparison.
+    expect(
+      stage.querySelectorAll('circle[fill="var(--accent-coral)"]').length,
+    ).toBeGreaterThan(0);
 
     // Hands-on interactive candy-moving button works and shrinks gap by 2 per click
     const controls = visibleControls();

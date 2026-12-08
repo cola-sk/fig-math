@@ -74,6 +74,7 @@ export function SegmentBarEngine({ scene }: { scene: SegmentBarSceneState }) {
     scene.dotVisual?.showSplitGuide,
     scene.dotVisual?.showAlignmentGuide,
     scene.dotVisual?.interactive,
+    scene.dotVisual?.showSurplusColor,
   ]);
 
   // Flat 2D storybook bus stop scene for Bus Ride lessons
@@ -557,6 +558,7 @@ export function SegmentBarEngine({ scene }: { scene: SegmentBarSceneState }) {
       showSplitGuide,
       showAlignmentGuide = true,
       interactive = true,
+      showSurplusColor = true,
     } = scene.dotVisual;
 
     const effectiveMoved = movedCount > 0 ? movedCount : tryMoved;
@@ -783,7 +785,11 @@ export function SegmentBarEngine({ scene }: { scene: SegmentBarSceneState }) {
                 cx="0"
                 cy="0"
                 r={radius}
-                fill={isExtra ? "var(--accent-coral)" : "var(--accent-blue)"}
+                fill={
+                  isExtra && showSurplusColor
+                    ? "var(--accent-coral)"
+                    : "var(--accent-blue)"
+                }
                 fillOpacity="0.92"
                 stroke="var(--bg-surface)"
                 strokeWidth="2"

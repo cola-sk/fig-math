@@ -309,7 +309,7 @@ describe("FigMath core curriculum & 5-edition mapping integrity", () => {
     }
 
     // Equal-share Step 1 shows only the raw two rows: no alignment/surplus guide or trial-move button.
-    for (const equalVariantId of ["example", "var-2"]) {
+    for (const equalVariantId of ["example", "var-1", "var-2"]) {
       const step1 = variant("equal-share", equalVariantId).step1;
       expect(
         `${step1.title}${step1.narration}${step1.tipBody ?? ""}`,
@@ -325,6 +325,10 @@ describe("FigMath core curriculum & 5-edition mapping integrity", () => {
         expect(
           step1.sceneState.dotVisual.interactive,
           `equal-share/${equalVariantId} Step 1 trial-move interaction must be hidden`,
+        ).toBe(false);
+        expect(
+          step1.sceneState.dotVisual.showSurplusColor,
+          `equal-share/${equalVariantId} Step 1 surplus tokens must stay neutral`,
         ).toBe(false);
       }
     }

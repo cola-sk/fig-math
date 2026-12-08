@@ -121,6 +121,8 @@ export interface SegmentBarSceneState {
     showAlignmentGuide?: boolean;
     /** Allow learners to trial-move tokens before the lesson reveals the transformation */
     interactive?: boolean;
+    /** Highlight the surplus tokens in a special color; false for pure Step-1 scenes */
+    showSurplusColor?: boolean;
   };
   busVisual?: {
     initial: number;
