@@ -1,4 +1,4 @@
-import { logout } from "../server/authService";
+import { logout } from "../server/authService.js";
 
 export default async function handler(request: Request): Promise<Response> {
   if (request.method !== "POST") {

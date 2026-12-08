@@ -1,6 +1,6 @@
 import { createHash, randomBytes } from "node:crypto";
 import bcrypt from "bcryptjs";
-import { pool } from "./postgres";
+import { pool } from "./postgres.js";
 
 export interface AuthUser {
   id: number;

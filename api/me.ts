@@ -1,4 +1,4 @@
-import { getRequestSession } from "../server/authService";
+import { getRequestSession } from "../server/authService.js";
 
 export default async function handler(request: Request): Promise<Response> {
   if (request.method !== "GET") {
